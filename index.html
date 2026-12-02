@@ -223,7 +223,7 @@
 
         #qrcode-box img, #qrcode-box canvas {
             margin: 0 auto;
-            border-radius: 0.5rem;
+            display: block;
         }
     </style>
 </head>
@@ -298,11 +298,11 @@
 
                 <!-- QR Kod ve Hızlı Katılım Alanı -->
                 <div class="max-w-2xl mx-auto bg-stone-900/95 text-amber-100 border-2 border-amber-500/80 rounded-2xl p-5 sm:p-6 mb-7 shadow-2xl">
-                    <div class="flex flex-col sm:flex-row items-center gap-5 text-left">
-                        <!-- Dinamik QR Kod Kutusu -->
-                        <div class="bg-amber-50 p-3 rounded-xl border-4 border-amber-500 shadow-lg shrink-0 text-center">
-                            <div id="qrcode-box" class="w-32 h-32 flex items-center justify-center"></div>
-                            <span class="block text-[10px] font-title font-bold text-stone-900 mt-1.5 tracking-wider">
+                    <div class="flex flex-col sm:flex-row items-center gap-6 text-left">
+                        <!-- Yüksek Kontrastlı Dinamik QR Kod Kutusu -->
+                        <div class="bg-white p-3.5 rounded-xl border-4 border-amber-400 shadow-lg shrink-0 text-center">
+                            <div id="qrcode-box" class="w-40 h-40 flex items-center justify-center bg-white"></div>
+                            <span class="block text-[10px] font-title font-bold text-stone-950 mt-2 tracking-wider">
                                 KAMERA İLE OKUT
                             </span>
                         </div>
@@ -316,7 +316,7 @@
                                 QR Kodu Okutun ve Mührünüzü Seçin
                             </h3>
                             <p class="text-xs sm:text-sm text-amber-100/85 leading-relaxed mb-4">
-                                3 grup lideri kendi cihazından bu QR kodu okutarak doğrudan ekip seçim ekranına geçebilir veya aşağıdaki butondan oyuna başlayabilirsiniz.
+                                3 grup lideri telefon kamerasıyla bu QR kodu okuttuğunda doğrudan kapalı mühürlü ekip seçim ekranı açılır.
                             </p>
                             <button onclick="app.goToGroupSelect()" class="btn-gold text-sm sm:text-base px-7 py-3 rounded-xl inline-flex items-center gap-2.5 cursor-pointer">
                                 <i class="fa-solid fa-compass"></i>
@@ -819,20 +819,28 @@
                 if (this.state.activeGroupId && this.state.groups[this.state.activeGroupId]) {
                     this.updateNavbar();
                 }
+
+                // QR kod üzerinden (#gruplar veya ?qr=1) giriş yapıldıysa doğrudan mühürlü grup seçim ekranını aç
+                const urlParams = new URLSearchParams(window.location.search);
+                if (window.location.hash === '#gruplar' || urlParams.get('qr') === '1') {
+                    this.renderGroupCards();
+                    this.showScreen('screen-groups');
+                }
             },
 
             generateQRCode() {
                 const qrContainer = document.getElementById('qrcode-box');
                 if (!qrContainer || typeof QRCode === 'undefined') return;
                 qrContainer.innerHTML = '';
-                const currentUrl = window.location.href;
+                const baseUrl = window.location.href.split('#')[0].split('?')[0];
+                const qrTargetUrl = baseUrl + '#gruplar';
                 new QRCode(qrContainer, {
-                    text: currentUrl,
-                    width: 120,
-                    height: 120,
-                    colorDark: "#2c1a0e",
-                    colorLight: "#fffbeb",
-                    correctLevel: QRCode.CorrectLevel.M
+                    text: qrTargetUrl,
+                    width: 152,
+                    height: 152,
+                    colorDark: "#000000",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.L
                 });
             },
 
