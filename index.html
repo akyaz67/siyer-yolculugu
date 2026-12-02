@@ -16,6 +16,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js" defer></script>
     <!-- QRCode.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+    <!-- PeerJS (GitHub Pages / Statik Barındırma İçin Canlı Cihaz Eşleştirme) -->
+    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
 
     <style>
         :root {
@@ -320,7 +322,9 @@
                     <div class="flex flex-col sm:flex-row items-center gap-6 text-left">
                         <!-- Yüksek Kontrastlı Dinamik QR Kod Kutusu (Büyütülebilir) -->
                         <button type="button" onclick="app.openQrModal()" title="Projektör için QR Kodu Büyüt" class="bg-white p-3.5 rounded-xl border-4 border-amber-400 shadow-lg shrink-0 text-center cursor-pointer group hover:scale-[1.03] hover:border-yellow-300 transition">
-                            <div id="qrcode-box" class="w-40 h-40 flex items-center justify-center bg-white"></div>
+                            <div id="qrcode-box" class="w-40 h-40 flex items-center justify-center bg-white text-stone-500 text-xs font-title px-2">
+                                <span><i class="fa-solid fa-spinner fa-spin block text-xl mb-2 text-amber-700"></i>QR Kod Hazırlanıyor...</span>
+                            </div>
                             <span class="inline-flex items-center justify-center gap-1.5 text-[10px] font-title font-bold text-stone-950 mt-2 tracking-wider group-hover:text-red-900">
                                 <i class="fa-solid fa-up-right-and-down-left-from-center"></i>
                                 <span>BÜYÜTMEK İÇİN DOKUN</span>
@@ -1126,6 +1130,14 @@
             wsRetryMs: 1000,
             wsReconnectTimer: null,
             wsFailCount: 0,
+            wsEverOpened: false,
+            transportMode: 'ws', // 'ws' (Node.js sunucu) veya 'peer' (GitHub Pages / P2P)
+            peer: null,
+            hostConn: null,
+            peerConns: new Map(),
+            peerRoom: null,
+            peerScriptLoading: false,
+            peerLoadRetries: 0,
             role: 'host', // 'host' (ana bilgisayar) veya 'client' (QR ile bağlanan telefon)
             singleDeviceMode: false,
             roomId: null,
@@ -1209,6 +1221,11 @@
 
             connectSocket() {
                 if (this.singleDeviceMode) return;
+                const isStaticHost = window.location.hostname.endsWith('github.io') || window.location.protocol === 'file:';
+                if (isStaticHost || this.transportMode === 'peer') {
+                    this.initPeerTransport();
+                    return;
+                }
                 if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
                     return;
                 }
@@ -1221,6 +1238,8 @@
                     this.ws = ws;
 
                     ws.onopen = () => {
+                        this.wsEverOpened = true;
+                        this.transportMode = 'ws';
                         this.wsRetryMs = 1000;
                         this.wsFailCount = 0;
                         if (this.role === 'host') {
@@ -1254,31 +1273,23 @@
                     ws.onclose = () => {
                         if (this.singleDeviceMode) return;
                         this.wsFailCount += 1;
-                        const isStaticGithub = window.location.hostname.endsWith('github.io');
+
+                        // Statik sunucuda WebSocket hiç açılmadıysa otomatik PeerJS moduna geç
+                        if (!this.wsEverOpened && this.wsFailCount >= 1) {
+                            this.initPeerTransport();
+                            return;
+                        }
 
                         if (this.role === 'host') {
                             const dot = document.getElementById('host-status-dot');
                             const txt = document.getElementById('host-status-text');
-                            if (isStaticGithub || this.wsFailCount >= 2) {
-                                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-red-500';
-                                if (txt) txt.textContent = isStaticGithub
-                                    ? 'GitHub Pages canlı sunucuyu desteklemez — Tek Cihaz Modu veya paylaşılan linki kullanın.'
-                                    : 'Sunucuya ulaşılamadı, yeniden deneniyor...';
-                            } else {
-                                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
-                                if (txt) txt.textContent = 'Bağlantı yenileniyor...';
-                            }
+                            if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+                            if (txt) txt.textContent = 'Bağlantı yenileniyor...';
                         } else if (this.role === 'client') {
                             const badgeEl = document.getElementById('client-conn-badge');
                             if (badgeEl) {
-                                badgeEl.innerHTML = (isStaticGithub || this.wsFailCount >= 2)
-                                    ? '<i class="fa-solid fa-triangle-exclamation text-red-700"></i> Sunucuya Bağlanılamadı (Paylaşılan linki kullanın)'
-                                    : '<i class="fa-solid fa-rotate fa-spin text-amber-800"></i> Bağlantı yenileniyor...';
+                                badgeEl.innerHTML = '<i class="fa-solid fa-rotate fa-spin text-amber-800"></i> Bağlantı yenileniyor...';
                             }
-                        }
-
-                        if (isStaticGithub && this.wsFailCount >= 2) {
-                            return;
                         }
 
                         clearTimeout(this.wsReconnectTimer);
@@ -1287,10 +1298,473 @@
                             this.connectSocket();
                         }, this.wsRetryMs);
                     };
+                } catch (e) {
+                    this.initPeerTransport();
+                }
+            },
+
+            initPeerTransport() {
+                if (this.singleDeviceMode) return;
+                this.transportMode = 'peer';
+
+                if (typeof Peer === 'undefined') {
+                    this.peerLoadRetries += 1;
+                    if (this.peerLoadRetries === 8 && !this.peerScriptLoading) {
+                        this.peerScriptLoading = true;
+                        const s = document.createElement('script');
+                        s.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+                        document.head.appendChild(s);
+                    }
+                    if (this.peerLoadRetries < 40) {
+                        setTimeout(() => this.initPeerTransport(), 150);
+                    } else {
+                        const txt = document.getElementById('host-status-text');
+                        const badgeEl = document.getElementById('client-conn-badge');
+                        const qrContainer = document.getElementById('qrcode-box');
+                        if (txt) txt.textContent = 'Bağlantı kütüphanesi yüklenemedi — Tek Cihaz Modu kullanılabilir.';
+                        if (badgeEl) badgeEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-red-700"></i> Bağlantı Başlatılamadı';
+                        if (qrContainer && !this.currentQrUrl) {
+                            qrContainer.innerHTML = '<div class="w-[152px] h-[152px] flex flex-col items-center justify-center text-center text-red-900 px-2 gap-1.5"><i class="fa-solid fa-wifi text-2xl opacity-75"></i><span class="text-[10px] font-bold leading-tight">Bağlantı Kurulamadı</span></div>';
+                        }
+                    }
+                    return;
+                }
+
+                if (this.peer && !this.peer.destroyed) {
+                    if (this.role === 'client' && (!this.hostConn || !this.hostConn.open)) {
+                        this.connectPeerClientToHost();
+                    }
+                    return;
+                }
+
+                if (this.role === 'host') {
+                    const roomId = this.roomId || ('siyer-' + Math.random().toString(36).substring(2, 8));
+                    this.roomId = roomId;
+                    if (!this.peerRoom) {
+                        this.peerRoom = {
+                            roomId,
+                            started: false,
+                            requireApproval: true,
+                            groups: this.createDefaultState().groups
+                        };
+                    }
+
+                    const peer = new Peer(roomId, { debug: 0 });
+                    this.peer = peer;
+
+                    peer.on('open', (id) => {
+                        this.roomId = id;
+                        this.peerRoom.roomId = id;
+                        this.handleWsMessage({
+                            type: 'host:created',
+                            roomId: id,
+                            hostToken: 'peer-host',
+                            state: this.buildPeerRoomState()
+                        });
+                    });
+
+                    peer.on('connection', (conn) => {
+                        this.peerConns.set(conn, { clientId: null, groupId: null, teamName: null });
+
+                        conn.on('data', (msg) => {
+                            if (msg && typeof msg === 'object' && typeof msg.type === 'string') {
+                                this.handlePeerHostMessage(conn, msg);
+                            }
+                        });
+
+                        conn.on('close', () => {
+                            this.peerConns.delete(conn);
+                            this.refreshPeerGroupOnlineStatuses();
+                            const state = this.buildPeerRoomState();
+                            this.applyRoomState(state);
+                            this.broadcastPeerMessage({ type: 'room:state', state });
+                        });
+
+                        conn.on('error', () => {
+                            this.peerConns.delete(conn);
+                            this.refreshPeerGroupOnlineStatuses();
+                            const state = this.buildPeerRoomState();
+                            this.applyRoomState(state);
+                            this.broadcastPeerMessage({ type: 'room:state', state });
+                        });
+                    });
+
+                    peer.on('disconnected', () => {
+                        if (!peer.destroyed) {
+                            try { peer.reconnect(); } catch (e) {}
+                        }
+                    });
+
+                    peer.on('error', (err) => {
+                        if (err && err.type === 'unavailable-id') {
+                            this.roomId = 'siyer-' + Math.random().toString(36).substring(2, 8);
+                            try { peer.destroy(); } catch (e) {}
+                            this.peer = null;
+                            this.initPeerTransport();
+                        } else if (!this.currentQrUrl) {
+                            const txt = document.getElementById('host-status-text');
+                            const dot = document.getElementById('host-status-dot');
+                            if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+                            if (txt) txt.textContent = 'Canlı oda bağlantısı yeniden deneniyor...';
+                            setTimeout(() => {
+                                if (!this.currentQrUrl && !this.singleDeviceMode) {
+                                    try { peer.destroy(); } catch (e) {}
+                                    this.peer = null;
+                                    this.initPeerTransport();
+                                }
+                            }, 2500);
+                        }
+                    });
+                } else if (this.role === 'client') {
+                    const peer = new Peer({ debug: 0 });
+                    this.peer = peer;
+
+                    peer.on('open', () => {
+                        this.connectPeerClientToHost();
+                    });
+
+                    peer.on('disconnected', () => {
+                        if (!peer.destroyed) {
+                            try { peer.reconnect(); } catch (e) {}
+                        }
+                    });
+
+                    peer.on('error', (err) => {
+                        if (err && err.type === 'peer-unavailable') {
+                            this.handleWsMessage({
+                                type: 'error',
+                                code: 'ROOM_NOT_FOUND',
+                                message: 'Oda bulunamadı.'
+                            });
+                        } else {
+                            const badgeEl = document.getElementById('client-conn-badge');
+                            if (badgeEl) {
+                                badgeEl.innerHTML = '<i class="fa-solid fa-rotate fa-spin text-amber-800"></i> Bağlantı yenileniyor...';
+                            }
+                            setTimeout(() => this.connectPeerClientToHost(), 2000);
+                        }
+                    });
+                }
+            },
+
+            connectPeerClientToHost() {
+                if (!this.peer || this.peer.destroyed || !this.roomId) return;
+                if (this.hostConn && this.hostConn.open) return;
+
+                try {
+                    const conn = this.peer.connect(this.roomId, { reliable: true });
+                    this.hostConn = conn;
+
+                    conn.on('open', () => {
+                        conn.send({
+                            type: 'client:join',
+                            roomId: this.roomId,
+                            clientId: this.clientId,
+                            groupId: this.state.activeGroupId,
+                            teamName: this.clientName
+                        });
+                    });
+
+                    conn.on('data', (msg) => {
+                        if (msg && typeof msg === 'object' && typeof msg.type === 'string') {
+                            this.handleWsMessage(msg);
+                        }
+                    });
+
+                    conn.on('close', () => {
+                        if (this.singleDeviceMode) return;
+                        const badgeEl = document.getElementById('client-conn-badge');
+                        if (badgeEl) {
+                            badgeEl.innerHTML = '<i class="fa-solid fa-rotate fa-spin text-amber-800"></i> Bağlantı yenileniyor...';
+                        }
+                        setTimeout(() => this.connectPeerClientToHost(), 2000);
+                    });
                 } catch (e) {}
             },
 
+            refreshPeerGroupOnlineStatuses() {
+                if (!this.peerRoom) return;
+                for (const gConf of GROUPS_CONFIG) {
+                    let anyOnline = false;
+                    for (const meta of this.peerConns.values()) {
+                        if (meta.groupId === gConf.id) {
+                            anyOnline = true;
+                            break;
+                        }
+                    }
+                    this.peerRoom.groups[gConf.id].online = anyOnline;
+                }
+            },
+
+            buildPeerRoomState() {
+                const connectedClients = [];
+                for (const meta of this.peerConns.values()) {
+                    connectedClients.push({
+                        clientId: meta.clientId,
+                        teamName: meta.teamName || null,
+                        groupId: meta.groupId || null
+                    });
+                }
+                return {
+                    roomId: this.peerRoom.roomId,
+                    started: this.peerRoom.started,
+                    requireApproval: this.peerRoom.requireApproval,
+                    connectedCount: this.peerConns.size,
+                    connectedClients,
+                    groups: JSON.parse(JSON.stringify(this.peerRoom.groups))
+                };
+            },
+
+            broadcastPeerMessage(payload) {
+                for (const conn of this.peerConns.keys()) {
+                    if (conn && conn.open) {
+                        try { conn.send(payload); } catch (e) {}
+                    }
+                }
+            },
+
+            handlePeerHostControl(payload) {
+                if (!this.peerRoom) return;
+                const { type } = payload;
+
+                if (type === 'host:start') {
+                    this.peerRoom.started = true;
+                    const state = this.buildPeerRoomState();
+                    this.applyRoomState(state);
+                    this.broadcastPeerMessage({ type: 'game:started', state });
+                    return;
+                }
+
+                if (type === 'host:toggle_approval') {
+                    this.peerRoom.requireApproval = Boolean(payload.requireApproval);
+                    const approvedGroups = [];
+                    if (!this.peerRoom.requireApproval) {
+                        for (const gConf of GROUPS_CONFIG) {
+                            if (this.peerRoom.groups[gConf.id].pendingApproval) {
+                                this.peerRoom.groups[gConf.id].pendingApproval = null;
+                                approvedGroups.push(gConf.id);
+                            }
+                        }
+                    }
+                    const state = this.buildPeerRoomState();
+                    this.applyRoomState(state);
+                    this.broadcastPeerMessage({ type: 'room:state', state });
+                    if (approvedGroups.length > 0) {
+                        this.broadcastPeerMessage({ type: 'group:approved', approvedGroups, state });
+                    }
+                    return;
+                }
+
+                if (type === 'host:approve_group') {
+                    const gData = this.peerRoom.groups[payload.groupId];
+                    if (!gData) return;
+                    gData.pendingApproval = null;
+                    const state = this.buildPeerRoomState();
+                    this.applyRoomState(state);
+                    this.broadcastPeerMessage({
+                        type: 'group:approved',
+                        approvedGroups: [payload.groupId],
+                        state
+                    });
+                    return;
+                }
+
+                if (type === 'host:approve_all') {
+                    const approvedGroups = [];
+                    for (const gConf of GROUPS_CONFIG) {
+                        if (this.peerRoom.groups[gConf.id].pendingApproval) {
+                            this.peerRoom.groups[gConf.id].pendingApproval = null;
+                            approvedGroups.push(gConf.id);
+                        }
+                    }
+                    if (approvedGroups.length > 0) {
+                        const state = this.buildPeerRoomState();
+                        this.applyRoomState(state);
+                        this.broadcastPeerMessage({ type: 'group:approved', approvedGroups, state });
+                    }
+                    return;
+                }
+
+                if (type === 'host:reset') {
+                    this.peerRoom.started = false;
+                    this.peerRoom.groups = this.createDefaultState().groups;
+                    for (const meta of this.peerConns.values()) {
+                        meta.groupId = null;
+                        meta.teamName = null;
+                    }
+                    this.refreshPeerGroupOnlineStatuses();
+                    const state = this.buildPeerRoomState();
+                    this.applyRoomState(state);
+                    this.broadcastPeerMessage({ type: 'room:reset', state });
+                }
+            },
+
+            handlePeerHostMessage(conn, data) {
+                if (!this.peerRoom) return;
+                const { type } = data;
+                const sanitizeName = (n) => typeof n === 'string'
+                    ? n.replace(/[\u0000-\u001F\u007F<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 28)
+                    : '';
+
+                if (type === 'client:join') {
+                    const validGroup = GROUPS_CONFIG.some(g => g.id === data.groupId) ? data.groupId : null;
+                    const safeName = sanitizeName(data.teamName) || null;
+                    const safeClientId = typeof data.clientId === 'string' && data.clientId ? data.clientId : ('c-' + Math.random().toString(36).slice(2, 10));
+
+                    this.peerConns.set(conn, {
+                        clientId: safeClientId,
+                        groupId: validGroup,
+                        teamName: safeName
+                    });
+
+                    if (validGroup) {
+                        this.peerRoom.groups[validGroup].claimedBy = safeClientId;
+                        if (safeName) this.peerRoom.groups[validGroup].customName = safeName;
+                    }
+                    this.refreshPeerGroupOnlineStatuses();
+                    const state = this.buildPeerRoomState();
+                    this.handleWsMessage({ type: 'room:state', state });
+                    this.broadcastPeerMessage({ type: 'room:state', state });
+                    return;
+                }
+
+                if (type === 'client:set_name') {
+                    const safeName = sanitizeName(data.teamName);
+                    if (!safeName) {
+                        try { conn.send({ type: 'error', message: 'Lütfen geçerli bir grup adı yazın.' }); } catch (e) {}
+                        return;
+                    }
+                    const meta = this.peerConns.get(conn);
+                    if (meta) {
+                        meta.teamName = safeName;
+                        if (meta.groupId && this.peerRoom.groups[meta.groupId]) {
+                            this.peerRoom.groups[meta.groupId].customName = safeName;
+                        }
+                    }
+                    const state = this.buildPeerRoomState();
+                    this.applyRoomState(state);
+                    try { conn.send({ type: 'client:name_saved', teamName: safeName, state }); } catch (e) {}
+                    this.broadcastPeerMessage({ type: 'room:state', state });
+                    return;
+                }
+
+                if (type === 'client:select_group') {
+                    const gData = this.peerRoom.groups[data.groupId];
+                    if (!gData) return;
+                    const meta = this.peerConns.get(conn);
+                    const safeName = sanitizeName(data.teamName);
+                    if (meta) {
+                        meta.groupId = data.groupId;
+                        if (safeName) meta.teamName = safeName;
+                        gData.claimedBy = meta.clientId;
+                        if (meta.teamName) gData.customName = meta.teamName;
+                    }
+                    this.refreshPeerGroupOnlineStatuses();
+                    const state = this.buildPeerRoomState();
+                    this.applyRoomState(state);
+                    this.broadcastPeerMessage({ type: 'room:state', state });
+                    return;
+                }
+
+                if (type === 'client:submit_answer') {
+                    const { groupId, topicId, taskIndex, selectedIndex } = data;
+                    const group = this.peerRoom.groups[groupId];
+                    const topic = GAME_TOPICS.find(t => t.id === topicId);
+                    if (!group || !topic || !Number.isInteger(taskIndex) || !Number.isInteger(selectedIndex)) return;
+
+                    if (group.pendingApproval) {
+                        try {
+                            conn.send({
+                                type: 'answer:blocked',
+                                reason: 'PENDING_APPROVAL',
+                                state: this.buildPeerRoomState()
+                            });
+                        } catch (e) {}
+                        return;
+                    }
+
+                    const prog = group.progress[topicId];
+                    if (!prog || prog.completedTasks !== taskIndex) {
+                        try { conn.send({ type: 'room:state', state: this.buildPeerRoomState() }); } catch (e) {}
+                        return;
+                    }
+
+                    const task = topic.tasks[taskIndex];
+                    if (!task || selectedIndex !== task.correctIndex) {
+                        try { conn.send({ type: 'answer:result', correct: false, topicId, taskIndex }); } catch (e) {}
+                        return;
+                    }
+
+                    const earnedPoints = 100 + (taskIndex * 25);
+                    group.score += earnedPoints;
+                    prog.completedTasks += 1;
+
+                    if (this.peerRoom.requireApproval) {
+                        group.pendingApproval = {
+                            topicId,
+                            topicTitle: topic.title,
+                            solvedDoor: taskIndex + 1,
+                            nextDoor: prog.completedTasks < 4 ? prog.completedTasks + 1 : null,
+                            isTopicCompleted: prog.completedTasks >= 4,
+                            keyword: task.keyword,
+                            earnedPoints,
+                            requestedAt: Date.now()
+                        };
+                    }
+
+                    const state = this.buildPeerRoomState();
+                    this.applyRoomState(state);
+                    try {
+                        conn.send({
+                            type: 'answer:result',
+                            correct: true,
+                            topicId,
+                            taskIndex,
+                            earnedPoints,
+                            pendingApproval: group.pendingApproval,
+                            state
+                        });
+                    } catch (e) {}
+                    this.broadcastPeerMessage({ type: 'room:state', state });
+                    return;
+                }
+
+                if (type === 'client:open_chest') {
+                    const { groupId, topicId } = data;
+                    const group = this.peerRoom.groups[groupId];
+                    const prog = group ? group.progress[topicId] : null;
+                    if (!group || !prog || group.pendingApproval || prog.completedTasks < 4) return;
+
+                    if (!prog.chestOpened) {
+                        prog.chestOpened = true;
+                        group.score += 250;
+                        const state = this.buildPeerRoomState();
+                        this.applyRoomState(state);
+                        this.broadcastPeerMessage({ type: 'room:state', state });
+                    }
+                    try {
+                        conn.send({
+                            type: 'chest:opened',
+                            topicId,
+                            score: group.score,
+                            state: this.buildPeerRoomState()
+                        });
+                    } catch (e) {}
+                }
+            },
+
             sendWs(payload) {
+                if (this.transportMode === 'peer') {
+                    if (this.role === 'host') {
+                        this.handlePeerHostControl(payload);
+                        return true;
+                    }
+                    if (this.hostConn && this.hostConn.open) {
+                        this.hostConn.send(payload);
+                        return true;
+                    }
+                    return false;
+                }
                 if (this.ws && this.ws.readyState === WebSocket.OPEN) {
                     this.ws.send(JSON.stringify(payload));
                     return true;
@@ -1833,12 +2307,17 @@
             },
 
             openQrModal() {
+                if (!this.currentQrUrl) {
+                    this.playSound('error');
+                    this.showToast('QR Kod Hazırlanıyor', 'Oda bağlantısı kuruluyor, birkaç saniye sonra tekrar dokunun.', false);
+                    return;
+                }
                 this.playSound('click');
                 const modal = document.getElementById('qr-fullscreen-modal');
                 const modalBox = document.getElementById('qr-modal-box');
                 if (!modal || !modalBox) return;
                 modal.classList.remove('hidden');
-                if (typeof QRCode !== 'undefined' && this.currentQrUrl) {
+                if (typeof QRCode !== 'undefined') {
                     modalBox.innerHTML = '';
                     const size = window.innerWidth >= 640 ? 340 : 260;
                     new QRCode(modalBox, {
@@ -1863,6 +2342,9 @@
                 GROUPS_CONFIG.forEach(g => {
                     groupsData[g.id] = {
                         score: 0,
+                        customName: null,
+                        claimedBy: null,
+                        online: false,
                         pendingApproval: null,
                         progress: {
                             mekke: { completedTasks: 0, chestOpened: false },
