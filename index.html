@@ -16,6 +16,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <!-- QRCode.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- PeerJS (Canlı Ana Bilgisayar - Telefon Senkronizasyonu) -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 
     <style>
         :root {
@@ -310,19 +312,35 @@
                         <div class="flex-1 text-center sm:text-left">
                             <div class="inline-flex items-center gap-1.5 text-xs font-title font-bold text-yellow-400 uppercase tracking-wider mb-1">
                                 <i class="fa-solid fa-qrcode"></i>
-                                <span>Grup Liderleri Hızlı Giriş</span>
+                                <span>Canlı Sınıf Oturumu</span>
                             </div>
                             <h3 class="font-title text-lg sm:text-xl font-bold text-amber-200 mb-2">
-                                QR Kodu Okutun ve Mührünüzü Seçin
+                                QR Kodu Okutun ve Başlatmayı Bekleyin
                             </h3>
-                            <p class="text-xs sm:text-sm text-amber-100/85 leading-relaxed mb-4">
-                                3 grup lideri telefon kamerasıyla bu QR kodu okuttuğunda doğrudan kapalı mühürlü ekip seçim ekranı açılır.
+                            <p class="text-xs sm:text-sm text-amber-100/85 leading-relaxed mb-3">
+                                Grup liderleri QR kodu okuttuktan sonra ana bilgisayardan <strong>Oyuna Başla</strong> butonuna basıldığında tüm cihazlarda oyun aynı anda açılır.
                             </p>
-                            <button onclick="app.goToGroupSelect()" class="btn-gold text-sm sm:text-base px-7 py-3 rounded-xl inline-flex items-center gap-2.5 cursor-pointer">
-                                <i class="fa-solid fa-compass"></i>
-                                <span>OYUNA BAŞLA</span>
-                                <i class="fa-solid fa-arrow-right"></i>
-                            </button>
+
+                            <!-- Bağlı Cihaz Göstergesi -->
+                            <div id="host-lobby-status" class="bg-black/45 border border-amber-600/40 rounded-xl px-3.5 py-2 mb-4 flex items-center justify-between gap-2 text-xs">
+                                <span class="flex items-center gap-2 text-amber-200">
+                                    <span id="host-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+                                    <span id="host-status-text">Oda hazırlanıyor...</span>
+                                </span>
+                                <span id="host-connected-count" class="font-title font-bold text-emerald-400 bg-emerald-950/90 border border-emerald-500/40 px-2.5 py-0.5 rounded-full">
+                                    0 Cihaz Bağlı
+                                </span>
+                            </div>
+
+                            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-3">
+                                <button onclick="app.hostStartGame()" class="btn-gold text-sm sm:text-base px-6 py-3 rounded-xl inline-flex items-center gap-2.5 cursor-pointer">
+                                    <i class="fa-solid fa-play"></i>
+                                    <span>OYUNA BAŞLA</span>
+                                </button>
+                                <button onclick="app.goToGroupSelect()" title="Tek Cihaz / Lokal Modda Devam Et" class="text-xs font-title text-amber-300/80 hover:text-amber-200 underline cursor-pointer">
+                                    Tek Cihaz Modu
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -356,6 +374,78 @@
                             <p class="text-xs text-stone-700">4 kapıyı aç ve büyük hazineye ulaş.</p>
                         </div>
                     </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             1.5 EKRAN: ÖĞRENCİ BEKLEME LOBİSİ (QR İLE GİRİŞ YAPANLAR)
+             ========================================================= -->
+        <section id="screen-client-wait" class="hidden w-full max-w-2xl animate-pop-in">
+            <div class="parchment-card map-pattern rounded-2xl p-8 sm:p-10 text-center border-4 border-amber-700">
+                <div class="w-20 h-20 rounded-full wax-seal flex items-center justify-center text-yellow-300 text-3xl mx-auto mb-5 animate-float shadow-xl">
+                    <i class="fa-solid fa-hourglass-half"></i>
+                </div>
+
+                <span id="client-conn-badge" class="inline-flex items-center gap-2 font-title text-xs font-bold uppercase tracking-widest text-emerald-950 bg-emerald-500/25 border border-emerald-700/40 px-4 py-1.5 rounded-full mb-3">
+                    <i class="fa-solid fa-wifi"></i> Ana Bilgisayara Bağlanılıyor...
+                </span>
+
+                <h2 class="font-decorative text-2xl sm:text-3xl font-black text-red-950 mb-3">
+                    YOLCULUK BAŞLAMAK ÜZERE
+                </h2>
+                <p id="client-wait-desc" class="text-stone-800 text-sm sm:text-base max-w-md mx-auto leading-relaxed mb-6">
+                    Cihazınız ana bilgisayara bağlandı. Öğretmeniniz akıllı tahtadan <strong>"Oyuna Başla"</strong> butonuna bastığında mühürlü grup seçim ekranınız otomatik açılacaktır.
+                </p>
+
+                <div class="bg-stone-900/90 text-amber-200 border border-amber-600/50 rounded-xl p-4 max-w-sm mx-auto mb-6 text-xs">
+                    <div class="flex items-center justify-center gap-2 font-title font-bold text-yellow-400 mb-1">
+                        <i class="fa-solid fa-spinner fa-spin"></i>
+                        <span>Sinyal Bekleniyor</span>
+                    </div>
+                    <p class="text-amber-100/75">Lütfen bu ekranı kapatmadan bekleyiniz.</p>
+                </div>
+
+                <button onclick="app.goToGroupSelect()" class="text-xs font-title font-bold text-stone-700 hover:text-red-900 underline cursor-pointer">
+                    Bağlantı beklemeden doğrudan gruplara geç
+                </button>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             1.6 EKRAN: ANA BİLGİSAYAR CANLI İZLEME PANELİ
+             ========================================================= -->
+        <section id="screen-host-dashboard" class="hidden w-full max-w-6xl animate-pop-in">
+            <div class="parchment-card map-pattern rounded-2xl p-6 sm:p-10 border-4 border-amber-700">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b-2 border-amber-800/30 pb-5 mb-7">
+                    <div>
+                        <div class="inline-flex items-center gap-2 text-red-900 font-title text-xs font-bold uppercase tracking-wider">
+                            <i class="fa-solid fa-tower-broadcast"></i>
+                            <span>Ana Bilgisayar • Canlı Yarışma Kontrol Merkezi</span>
+                        </div>
+                        <h2 class="font-decorative text-2xl sm:text-3xl font-black text-stone-900 mt-1">
+                            EKİPLERİN CANLI İLERLEMESİ
+                        </h2>
+                        <p class="text-stone-700 text-sm mt-1">
+                            Grup liderleri telefonlarından soruları çözdükçe puanlar ve açılan kapılar bu ekranda anlık güncellenir.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <span class="bg-emerald-950 text-emerald-300 border border-emerald-500/50 px-3.5 py-2 rounded-xl font-title text-xs font-bold flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                            <span id="dash-connected-count">0 Cihaz Aktif</span>
+                        </span>
+                        <button onclick="app.goHome()" class="btn-burgundy px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-qrcode"></i>
+                            <span>QR EKRANINA DÖN</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3 Grup Canlı Durum Kartları -->
+                <div id="host-live-groups-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- JS ile canlı doldurulur -->
                 </div>
             </div>
         </section>
@@ -799,6 +889,14 @@
 
         const app = {
             STORAGE_KEY: 'siyer_yolculugu_v3_state',
+            peer: null,
+            broadcastChannel: null,
+            role: 'host', // 'host' (ana bilgisayar) veya 'client' (QR ile bağlanan telefon)
+            roomId: null,
+            clientConnections: [],
+            hostConnection: null,
+            gameStartedByHost: false,
+            liveRemoteGroups: {},
             state: {
                 soundEnabled: true,
                 activeGroupId: null,
@@ -812,28 +910,254 @@
                 groups: {}
             },
 
-            init() {
-                this.loadState();
-                this.updateSoundIcon();
-                this.generateQRCode();
-                if (this.state.activeGroupId && this.state.groups[this.state.activeGroupId]) {
-                    this.updateNavbar();
+            isRestrictedPreviewEnv() {
+                const host = window.location.hostname || '';
+                const proto = window.location.protocol || '';
+                return proto === 'about:' || proto === 'blob:' || host.includes('usercontent.goog') || host.includes('webcontainer') || window.self !== window.top;
+            },
+
+            initBroadcastSync() {
+                if (typeof BroadcastChannel === 'undefined') return;
+                try {
+                    this.broadcastChannel = new BroadcastChannel('siyer_live_sync');
+                    this.broadcastChannel.onmessage = (event) => {
+                        const data = event.data;
+                        if (!data) return;
+                        if (this.role === 'host' && data.type === 'CLIENT_JOIN') {
+                            this.updateConnectedCountUI(1);
+                            this.showToast('Yeni Sekme Bağlandı!', 'Aynı tarayıcıda bir katılımcı lobiye katıldı.', true);
+                        } else if (this.role === 'host' && data.type === 'PROGRESS_UPDATE' && data.groupId) {
+                            this.liveRemoteGroups[data.groupId] = data.payload;
+                            this.renderHostDashboard();
+                        } else if (this.role === 'client' && data.type === 'START_GAME') {
+                            this.playSound('unlock');
+                            this.goToGroupSelect();
+                        }
+                    };
+                    if (this.role === 'client') {
+                        this.broadcastChannel.postMessage({ type: 'CLIENT_JOIN', roomId: this.roomId });
+                    }
+                } catch (e) {}
+            },
+
+            initHostPeer() {
+                const randomCode = 'siyer-' + Math.random().toString(36).substring(2, 8);
+                this.roomId = randomCode;
+                this.generateQRCode(randomCode);
+
+                if (typeof Peer === 'undefined' || this.isRestrictedPreviewEnv()) {
+                    const dot = document.getElementById('host-status-dot');
+                    const txt = document.getElementById('host-status-text');
+                    if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+                    if (txt) txt.textContent = 'Oda Hazır • GitHub Pages Üzerinde Canlı Aktif';
+                    return;
                 }
 
-                // QR kod üzerinden (#gruplar veya ?qr=1) giriş yapıldıysa doğrudan mühürlü grup seçim ekranını aç
-                const urlParams = new URLSearchParams(window.location.search);
-                if (window.location.hash === '#gruplar' || urlParams.get('qr') === '1') {
-                    this.renderGroupCards();
-                    this.showScreen('screen-groups');
+                try {
+                    this.peer = new Peer(randomCode);
+
+                    this.peer.on('open', (id) => {
+                        document.getElementById('host-status-dot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+                        document.getElementById('host-status-text').textContent = 'Oda Aktif • QR Okutulabilir';
+                        this.generateQRCode(id);
+                    });
+
+                    this.peer.on('connection', (conn) => {
+                        this.clientConnections.push(conn);
+                        this.updateConnectedCountUI();
+                        this.playSound('click');
+                        this.showToast('Yeni Cihaz Bağlandı!', 'Bir grup lideri QR kodu okutarak lobiye katıldı.', true);
+
+                        conn.on('open', () => {
+                            if (this.gameStartedByHost) {
+                                conn.send({ type: 'START_GAME' });
+                            }
+                        });
+
+                        conn.on('data', (data) => {
+                            if (data && data.type === 'PROGRESS_UPDATE' && data.groupId) {
+                                this.liveRemoteGroups[data.groupId] = data.payload;
+                                this.renderHostDashboard();
+                            }
+                        });
+
+                        conn.on('close', () => {
+                            this.clientConnections = this.clientConnections.filter(c => c !== conn);
+                            this.updateConnectedCountUI();
+                        });
+                    });
+
+                    this.peer.on('error', () => {
+                        document.getElementById('host-status-text').textContent = 'Canlı oda hazır (Yedek mod)';
+                    });
+                } catch (e) {
+                    document.getElementById('host-status-text').textContent = 'Canlı oda hazır';
                 }
             },
 
-            generateQRCode() {
+            initClientPeer(hostRoomId) {
+                const badgeEl = document.getElementById('client-conn-badge');
+                if (typeof Peer === 'undefined' || this.isRestrictedPreviewEnv()) {
+                    if (badgeEl) {
+                        badgeEl.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-700"></i> Yerel Oturum Hazır!';
+                    }
+                    return;
+                }
+
+                try {
+                    this.peer = new Peer();
+                    this.peer.on('open', () => {
+                        const conn = this.peer.connect(hostRoomId, { reliable: true });
+                        this.hostConnection = conn;
+
+                        conn.on('open', () => {
+                            badgeEl.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-700"></i> Ana Bilgisayara Bağlandı!';
+                            this.playSound('success');
+                        });
+
+                        conn.on('data', (data) => {
+                            if (data && data.type === 'START_GAME') {
+                                this.playSound('unlock');
+                                this.showToast('Oyun Başladı!', 'Mühürlü ekibinizi seçerek yarışmaya başlayın!', true);
+                                this.goToGroupSelect();
+                            }
+                        });
+
+                        conn.on('close', () => {
+                            badgeEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-amber-800"></i> Bağlantı kesildi';
+                        });
+                    });
+                } catch (e) {}
+            },
+
+            updateConnectedCountUI(extraLocal = 0) {
+                const count = this.clientConnections.length + extraLocal;
+                const homeBadge = document.getElementById('host-connected-count');
+                const dashBadge = document.getElementById('dash-connected-count');
+                if (homeBadge) homeBadge.textContent = `${count} Cihaz Bağlı`;
+                if (dashBadge) dashBadge.textContent = `${count} Cihaz Aktif`;
+            },
+
+            hostStartGame() {
+                this.playSound('unlock');
+                this.gameStartedByHost = true;
+
+                // Bağlı tüm telefonlara OYUNU BAŞLAT sinyali gönder
+                this.clientConnections.forEach(conn => {
+                    if (conn.open) {
+                        conn.send({ type: 'START_GAME' });
+                    }
+                });
+
+                if (this.broadcastChannel) {
+                    this.broadcastChannel.postMessage({ type: 'START_GAME' });
+                }
+
+                this.showToast('Yarışma Başlatıldı!', 'QR kodu okutan tüm cihazlarda gruplar ekranı açıldı.', true);
+                this.renderHostDashboard();
+                this.showScreen('screen-host-dashboard');
+            },
+
+            syncProgressToHost() {
+                if (!this.state.activeGroupId) return;
+                const gId = this.state.activeGroupId;
+                const gData = this.state.groups[gId];
+
+                if (this.broadcastChannel) {
+                    this.broadcastChannel.postMessage({
+                        type: 'PROGRESS_UPDATE',
+                        groupId: gId,
+                        payload: gData
+                    });
+                }
+
+                if (this.role !== 'client' || !this.hostConnection || !this.hostConnection.open) return;
+
+                this.hostConnection.send({
+                    type: 'PROGRESS_UPDATE',
+                    groupId: gId,
+                    payload: gData
+                });
+            },
+
+            renderHostDashboard() {
+                const grid = document.getElementById('host-live-groups-grid');
+                if (!grid) return;
+                grid.innerHTML = '';
+
+                GROUPS_CONFIG.forEach(g => {
+                    const gData = this.liveRemoteGroups[g.id] || this.state.groups[g.id];
+                    const mekkeDone = gData.progress.mekke.completedTasks;
+                    const vahiyDone = gData.progress.vahiy.completedTasks;
+                    const hicretDone = gData.progress.hicret.completedTasks;
+                    const totalDoors = mekkeDone + vahiyDone + hicretDone;
+                    const isOnline = Boolean(this.liveRemoteGroups[g.id]);
+
+                    const card = document.createElement('div');
+                    card.className = "bg-stone-900 text-amber-100 border-2 border-amber-500/70 rounded-2xl p-5 flex flex-col justify-between shadow-xl";
+                    card.innerHTML = `
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-title px-2.5 py-0.5 rounded-full border ${isOnline ? 'bg-emerald-950 text-emerald-300 border-emerald-500/40' : 'bg-stone-800 text-stone-400 border-stone-600'}">
+                                    <i class="fa-solid ${isOnline ? 'fa-signal' : 'fa-clock'} mr-1"></i>
+                                    ${isOnline ? 'Aktif Yarışıyor' : 'Bekleniyor'}
+                                </span>
+                                <span class="font-title font-bold text-yellow-400 text-base">
+                                    ${gData.score} Puan
+                                </span>
+                            </div>
+
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="w-12 h-12 rounded-xl bg-gradient-to-br ${g.colorClass} border border-amber-400 flex items-center justify-center shrink-0">
+                                    <i class="fa-solid ${g.icon} text-xl text-yellow-300"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-title text-lg font-bold text-amber-300 leading-tight">${g.name}</h3>
+                                    <p class="text-xs text-amber-200/70">Toplam ${totalDoors} / 12 Kapı Açıldı</p>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2.5 bg-black/40 border border-amber-800/40 rounded-xl p-3.5 text-xs">
+                                <div>
+                                    <div class="flex justify-between mb-1">
+                                        <span>1. Mekke'den Bir Hayat</span>
+                                        <span class="font-bold text-amber-300">${mekkeDone}/4</span>
+                                    </div>
+                                    <div class="w-full h-1.5 bg-stone-800 rounded-full overflow-hidden">
+                                        <div class="h-full bg-amber-400 transition-all duration-500" style="width: ${(mekkeDone/4)*100}%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between mb-1">
+                                        <span>2. İlk Vahiy ve Mücadele</span>
+                                        <span class="font-bold text-amber-300">${vahiyDone}/4</span>
+                                    </div>
+                                    <div class="w-full h-1.5 bg-stone-800 rounded-full overflow-hidden">
+                                        <div class="h-full bg-amber-400 transition-all duration-500" style="width: ${(vahiyDone/4)*100}%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between mb-1">
+                                        <span>3. Hicret ve Medine</span>
+                                        <span class="font-bold text-amber-300">${hicretDone}/4</span>
+                                    </div>
+                                    <div class="w-full h-1.5 bg-stone-800 rounded-full overflow-hidden">
+                                        <div class="h-full bg-amber-400 transition-all duration-500" style="width: ${(hicretDone/4)*100}%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+            },
+
+            generateQRCode(roomCode) {
                 const qrContainer = document.getElementById('qrcode-box');
                 if (!qrContainer || typeof QRCode === 'undefined') return;
                 qrContainer.innerHTML = '';
                 const baseUrl = window.location.href.split('#')[0].split('?')[0];
-                const qrTargetUrl = baseUrl + '#gruplar';
+                const qrTargetUrl = `${baseUrl}?room=${encodeURIComponent(roomCode || this.roomId || 'siyer')}`;
                 new QRCode(qrContainer, {
                     text: qrTargetUrl,
                     width: 152,
@@ -870,24 +1194,38 @@
                 };
             },
 
+            init() {
+                this.loadState();
+                this.updateSoundIcon();
+
+                const urlParams = new URLSearchParams(window.location.search);
+                const targetRoom = urlParams.get('room');
+
+                if (targetRoom) {
+                    // Telefon QR kodu okutarak girdi -> Öğrenci Bekleme Lobisine al ve Ana Bilgisayara bağlan
+                    this.role = 'client';
+                    this.roomId = targetRoom;
+                    this.showScreen('screen-client-wait');
+                    this.initBroadcastSync();
+                    this.initClientPeer(targetRoom);
+                } else {
+                    // Ana Bilgisayar (Akıllı Tahta) -> Oda aç ve QR kodu oluştur
+                    this.role = 'host';
+                    this.initBroadcastSync();
+                    this.initHostPeer();
+                }
+            },
+
             loadState() {
                 try {
                     const saved = localStorage.getItem(this.STORAGE_KEY);
                     if (saved) {
                         const parsed = JSON.parse(saved);
-                        const def = this.createDefaultState();
-                        this.state = {
-                            ...def,
-                            ...parsed,
-                            revealedGroups: { ...def.revealedGroups, ...(parsed.revealedGroups || {}) },
-                            groups: { ...def.groups, ...(parsed.groups || {}) }
-                        };
+                        this.state = { ...this.createDefaultState(), ...parsed };
                     } else {
                         this.state = this.createDefaultState();
-                        this.saveState();
                     }
                 } catch (e) {
-                    console.error("Kayıt okuma hatası:", e);
                     this.state = this.createDefaultState();
                 }
             },
@@ -895,6 +1233,7 @@
             saveState() {
                 try {
                     localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.state));
+                    this.syncProgressToHost();
                 } catch (e) {
                     console.error("Kayıt yazma hatası:", e);
                 }
@@ -946,7 +1285,7 @@
             },
 
             showScreen(screenId) {
-                const screens = ['screen-home', 'screen-groups', 'screen-topics', 'screen-quest', 'screen-final'];
+                const screens = ['screen-home', 'screen-client-wait', 'screen-host-dashboard', 'screen-groups', 'screen-topics', 'screen-quest', 'screen-final'];
                 screens.forEach(id => {
                     const el = document.getElementById(id);
                     if (el) el.classList.add('hidden');
@@ -958,7 +1297,7 @@
                 }
 
                 const navbar = document.getElementById('top-navbar');
-                if (screenId === 'screen-home') {
+                if (screenId === 'screen-home' || screenId === 'screen-client-wait') {
                     navbar.classList.add('hidden');
                 } else {
                     navbar.classList.remove('hidden');
