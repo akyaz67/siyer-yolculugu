@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geçmişin İzinde – Siyer Yolculuğu | 9. Sınıf Din Kültürü ve Ahlak Bilgisi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cinzel, Cinzel Decorative ve Lora -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700;800&family=Lora:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <!-- Font Awesome İkonları -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Tone.js Ses Efektleri -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- QRCode.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        :root {
+            --bg-wood: #1c110a;
+            --bg-stone: #2b1d14;
+            --parchment-light: #f5ebd6;
+            --parchment-dark: #e3cfa8;
+            --burgundy: #5c1916;
+            --burgundy-dark: #3b0d0b;
+            --gold: #d4af37;
+            --gold-bright: #f3d060;
+            --gold-shadow: #8a6d1c;
+            --ink: #2c1a0e;
+        }
+
+        body {
+            font-family: 'Lora', serif;
+            background-color: var(--bg-wood);
+            color: var(--ink);
+            background-image: 
+                radial-gradient(circle at 50% 20%, rgba(212, 175, 55, 0.12) 0%, transparent 60%),
+                repeating-linear-gradient(90deg, rgba(0,0,0,0.22) 0px, rgba(0,0,0,0.22) 2px, transparent 2px, transparent 14px),
+                linear-gradient(180deg, #160d07 0%, #2b1b12 50%, #140b06 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .font-title { font-family: 'Cinzel', serif; }
+        .font-decorative { font-family: 'Cinzel Decorative', serif; }
+
+        /* Eskitilmiş Parşömen Kart Dokusu */
+        .parchment-card {
+            background: linear-gradient(135deg, #f7eedc 0%, #ebd8b5 50%, #dfc596 100%);
+            border: 2px solid #9c7a3c;
+            box-shadow: 
+                inset 0 0 35px rgba(139, 90, 43, 0.35),
+                0 15px 35px rgba(0, 0, 0, 0.65);
+            position: relative;
+        }
+
+        /* Kıvrımlı Antik Parşömen Rulosu Bilgi Kartı */
+        .scroll-parchment {
+            position: relative;
+            background: 
+                radial-gradient(circle at 20% 15%, rgba(255, 250, 235, 0.7) 0%, transparent 50%),
+                radial-gradient(circle at 80% 85%, rgba(168, 120, 62, 0.25) 0%, transparent 55%),
+                linear-gradient(180deg, #e5c694 0%, #f6e7c8 12%, #efe0be 50%, #f4e4c3 88%, #dfb982 100%);
+            border-left: 2px solid #9e733b;
+            border-right: 2px solid #9e733b;
+            box-shadow: 
+                inset 0 18px 22px -12px rgba(74, 42, 14, 0.55),
+                inset 0 -18px 22px -12px rgba(74, 42, 14, 0.55),
+                inset 14px 0 24px -12px rgba(120, 74, 28, 0.35),
+                inset -14px 0 24px -12px rgba(120, 74, 28, 0.35),
+                0 18px 34px rgba(0, 0, 0, 0.72);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .scroll-parchment:hover {
+            transform: translateY(-6px);
+            box-shadow: 
+                inset 0 18px 22px -12px rgba(74, 42, 14, 0.5),
+                inset 0 -18px 22px -12px rgba(74, 42, 14, 0.5),
+                0 24px 42px rgba(212, 175, 55, 0.28);
+        }
+        .scroll-roll-top,
+        .scroll-roll-bottom {
+            height: 22px;
+            margin-left: -10px;
+            margin-right: -10px;
+            border-radius: 999px;
+            background: linear-gradient(180deg, #8c5c28 0%, #d9b47c 30%, #f5e5c4 52%, #b58347 85%, #663f16 100%);
+            border: 1.5px solid #6e4519;
+            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.65);
+            position: relative;
+            z-index: 2;
+        }
+        .scroll-roll-top::before,
+        .scroll-roll-top::after,
+        .scroll-roll-bottom::before,
+        .scroll-roll-bottom::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            bottom: 3px;
+            width: 10px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #4a2a0c 30%, #8c5c28 100%);
+            border: 1px solid #d4af37;
+        }
+        .scroll-roll-top::before, .scroll-roll-bottom::before { left: 4px; }
+        .scroll-roll-top::after, .scroll-roll-bottom::after { right: 4px; }
+
+        .scroll-inner-frame {
+            border: 1.5px solid rgba(138, 92, 42, 0.45);
+            box-shadow: inset 0 0 0 3px rgba(247, 238, 220, 0.4), inset 0 0 0 4px rgba(138, 92, 42, 0.25);
+        }
+
+        .map-pattern {
+            background-image: 
+                radial-gradient(rgba(139, 90, 43, 0.12) 1px, transparent 1px),
+                linear-gradient(to right, rgba(139, 90, 43, 0.06) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(139, 90, 43, 0.06) 1px, transparent 1px);
+            background-size: 24px 24px, 48px 48px, 48px 48px;
+        }
+
+        .btn-gold {
+            background: linear-gradient(180deg, #f0cf65 0%, #c89d28 55%, #9e7614 100%);
+            color: #261404;
+            font-family: 'Cinzel', serif;
+            font-weight: 800;
+            border: 2px solid #ffe794;
+            box-shadow: 0 5px 0 #664a08, 0 10px 20px rgba(0,0,0,0.5);
+            transition: all 0.2s ease;
+        }
+        .btn-gold:hover:not(:disabled) {
+            transform: translateY(-2px);
+            filter: brightness(1.07);
+            box-shadow: 0 7px 0 #664a08, 0 14px 24px rgba(212, 175, 55, 0.35);
+        }
+        .btn-gold:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #664a08, 0 5px 10px rgba(0,0,0,0.5);
+        }
+
+        .btn-burgundy {
+            background: linear-gradient(180deg, #7a231e 0%, #521411 100%);
+            color: #f7eedc;
+            font-family: 'Cinzel', serif;
+            font-weight: 700;
+            border: 1px solid #d4af37;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+            transition: all 0.2s ease;
+        }
+        .btn-burgundy:hover:not(:disabled) {
+            background: linear-gradient(180deg, #8f2a24 0%, #631915 100%);
+            transform: translateY(-1px);
+        }
+
+        .wax-seal {
+            background: radial-gradient(circle at 35% 35%, #9e2a24 0%, #661410 70%, #3d0907 100%);
+            border: 3px dashed #d4af37;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.55), inset 0 2px 6px rgba(255,255,255,0.2);
+        }
+
+        .sealed-chest-card {
+            background: linear-gradient(145deg, #2b180d 0%, #1a0e07 60%, #261409 100%);
+            border: 2px solid #8c6a2b;
+            box-shadow: inset 0 0 25px rgba(0,0,0,0.85), 0 12px 28px rgba(0,0,0,0.75);
+            transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .sealed-chest-card:hover {
+            border-color: #f3d060;
+            transform: translateY(-6px) scale(1.015);
+            box-shadow: inset 0 0 25px rgba(212,175,55,0.18), 0 18px 36px rgba(212,175,55,0.28);
+        }
+
+        .chest-lid {
+            transform-origin: 50% 48%;
+            transition: transform 1.1s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .chest-open .chest-lid {
+            transform: translateY(-34px) rotateX(48deg) scaleY(0.75);
+        }
+        .chest-glow {
+            opacity: 0;
+            transition: opacity 1s ease 0.3s;
+        }
+        .chest-open .chest-glow {
+            opacity: 1;
+            animation: pulseGlow 2s infinite alternate;
+        }
+
+        @keyframes pulseGlow {
+            0% { filter: drop-shadow(0 0 12px #ffd700); transform: scale(0.98); }
+            100% { filter: drop-shadow(0 0 28px #fff3a1); transform: scale(1.05); }
+        }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float { animation: floatSlow 3.5s ease-in-out infinite; }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.88) translateY(12px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop-in { animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+        .option-btn {
+            background: rgba(255, 250, 240, 0.75);
+            border: 2px solid #b5945b;
+            transition: all 0.2s ease;
+        }
+        .option-btn:hover:not(:disabled) {
+            background: #fff8e7;
+            border-color: #7a231e;
+            transform: translateX(4px);
+        }
+        .option-btn.selected-option {
+            background: #5c1916;
+            color: #f7eedc;
+            border-color: #d4af37;
+        }
+
+        #qrcode-box img, #qrcode-box canvas {
+            margin: 0 auto;
+            border-radius: 0.5rem;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-amber-800 selection:text-amber-100 flex flex-col justify-between">
+
+    <!-- Üst Bilgi Çubuğu -->
+    <header id="top-navbar" class="hidden sticky top-0 z-40 bg-stone-950/95 border-b-2 border-amber-700/70 backdrop-blur-md px-4 py-2.5 shadow-xl">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <button onclick="app.goHome()" title="Ana Giriş Ekranına Dön" class="w-10 h-10 rounded-full wax-seal flex items-center justify-center text-amber-300 hover:scale-105 transition cursor-pointer">
+                    <i class="fa-solid fa-compass text-lg"></i>
+                </button>
+                <div>
+                    <h1 class="font-title text-amber-400 text-sm sm:text-base font-bold tracking-wider leading-tight">GEÇMİŞİN İZİNDE</h1>
+                    <p class="text-amber-200/70 text-xs">9. Sınıf • Siyer Yolculuğu</p>
+                </div>
+            </div>
+
+            <div id="nav-group-badge" class="hidden flex items-center gap-2 bg-amber-950/80 border border-amber-600/60 px-3 py-1 rounded-full">
+                <i id="nav-group-icon" class="fa-solid fa-shield-halved text-amber-400 text-sm"></i>
+                <span id="nav-group-name" class="font-title text-amber-200 text-xs sm:text-sm font-bold">Grup Adı</span>
+                <button onclick="app.switchGroup()" class="ml-1 text-xs text-amber-400 underline hover:text-amber-200 cursor-pointer">(Değiştir)</button>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div id="nav-score-box" class="hidden flex items-center gap-1.5 bg-gradient-to-r from-amber-900 to-stone-900 border border-amber-500/70 px-3 py-1 rounded-lg shadow-inner">
+                    <i class="fa-solid fa-coins text-yellow-400 text-sm"></i>
+                    <span class="text-xs text-amber-200 font-semibold">Puan:</span>
+                    <span id="nav-score-value" class="font-title text-yellow-300 font-bold text-sm sm:text-base">0</span>
+                </div>
+                <button id="btn-sound-toggle" onclick="app.toggleSound()" title="Sesi Aç/Kapat" class="w-9 h-9 rounded-lg bg-stone-800 border border-amber-700/50 text-amber-300 hover:bg-stone-700 flex items-center justify-center cursor-pointer">
+                    <i id="sound-icon" class="fa-solid fa-volume-high text-sm"></i>
+                </button>
+                <button onclick="app.openResetModal()" title="Demo İlerlemesini Sıfırla" class="w-9 h-9 rounded-lg bg-red-950/80 border border-red-700/60 text-red-300 hover:bg-red-900 flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-rotate-left text-sm"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ANA İÇERİK ALANI -->
+    <main class="flex-grow flex items-center justify-center p-4 sm:p-6 md:p-8">
+
+        <!-- =========================================================
+             1. EKRAN: ANA GİRİŞ EKRANI + QR KOD
+             ========================================================= -->
+        <section id="screen-home" class="w-full max-w-4xl animate-pop-in">
+            <div class="parchment-card map-pattern rounded-2xl p-6 sm:p-10 md:p-12 text-center border-4 border-amber-700/80">
+                
+                <div class="flex justify-center mb-4">
+                    <div class="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full wax-seal flex items-center justify-center animate-float">
+                        <svg viewBox="0 0 100 100" class="w-14 h-14 sm:w-16 sm:h-16 text-amber-300 fill-current">
+                            <circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/>
+                            <polygon points="50,8 58,42 92,50 58,58 50,92 42,58 8,50 42,42" fill="currentColor" opacity="0.9"/>
+                            <circle cx="50" cy="50" r="8" fill="#3b0d0b" stroke="currentColor" stroke-width="2"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="inline-block bg-amber-900/15 border border-amber-800/40 rounded-full px-4 py-1 mb-3">
+                    <span class="font-title text-xs sm:text-sm font-bold tracking-widest text-amber-950 uppercase">
+                        9. Sınıf • Din Kültürü ve Ahlak Bilgisi
+                    </span>
+                </div>
+
+                <h1 class="font-decorative text-3xl sm:text-5xl md:text-6xl font-black text-red-950 tracking-wide drop-shadow-sm mb-2 leading-tight">
+                    GEÇMİŞİN İZİNDE
+                </h1>
+                <h2 class="font-title text-xl sm:text-2xl md:text-3xl font-bold text-amber-900 tracking-widest mb-5">
+                    — SİYER YOLCULUĞU —
+                </h2>
+
+                <!-- QR Kod ve Hızlı Katılım Alanı -->
+                <div class="max-w-2xl mx-auto bg-stone-900/95 text-amber-100 border-2 border-amber-500/80 rounded-2xl p-5 sm:p-6 mb-7 shadow-2xl">
+                    <div class="flex flex-col sm:flex-row items-center gap-5 text-left">
+                        <!-- Dinamik QR Kod Kutusu -->
+                        <div class="bg-amber-50 p-3 rounded-xl border-4 border-amber-500 shadow-lg shrink-0 text-center">
+                            <div id="qrcode-box" class="w-32 h-32 flex items-center justify-center"></div>
+                            <span class="block text-[10px] font-title font-bold text-stone-900 mt-1.5 tracking-wider">
+                                KAMERA İLE OKUT
+                            </span>
+                        </div>
+
+                        <div class="flex-1 text-center sm:text-left">
+                            <div class="inline-flex items-center gap-1.5 text-xs font-title font-bold text-yellow-400 uppercase tracking-wider mb-1">
+                                <i class="fa-solid fa-qrcode"></i>
+                                <span>Grup Liderleri Hızlı Giriş</span>
+                            </div>
+                            <h3 class="font-title text-lg sm:text-xl font-bold text-amber-200 mb-2">
+                                QR Kodu Okutun ve Mührünüzü Seçin
+                            </h3>
+                            <p class="text-xs sm:text-sm text-amber-100/85 leading-relaxed mb-4">
+                                3 grup lideri kendi cihazından bu QR kodu okutarak doğrudan ekip seçim ekranına geçebilir veya aşağıdaki butondan oyuna başlayabilirsiniz.
+                            </p>
+                            <button onclick="app.goToGroupSelect()" class="btn-gold text-sm sm:text-base px-7 py-3 rounded-xl inline-flex items-center gap-2.5 cursor-pointer">
+                                <i class="fa-solid fa-compass"></i>
+                                <span>OYUNA BAŞLA</span>
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Özellik İkonları -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl mx-auto text-left">
+                    <div class="bg-amber-950/10 border border-amber-800/30 rounded-xl p-3.5 flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-red-900 text-amber-200 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-users"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-title font-bold text-xs text-red-950">3 Bağımsız Ekip</h3>
+                            <p class="text-xs text-stone-700">Her grubun ilerlemesi kendi cihazında ayrı tutulur.</p>
+                        </div>
+                    </div>
+                    <div class="bg-amber-950/10 border border-amber-800/30 rounded-xl p-3.5 flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-amber-800 text-amber-100 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-map-location-dot"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-title font-bold text-xs text-red-950">3 Tarihî Rota</h3>
+                            <p class="text-xs text-stone-700">Her rotada kolaydan zora 4 problem görevi.</p>
+                        </div>
+                    </div>
+                    <div class="bg-amber-950/10 border border-amber-800/30 rounded-xl p-3.5 flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-stone-800 text-yellow-400 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-key"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-title font-bold text-xs text-red-950">Bilgelik Sandığı</h3>
+                            <p class="text-xs text-stone-700">4 kapıyı aç ve büyük hazineye ulaş.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             2. EKRAN: KAPALI MÜHÜRLÜ 3 GRUP SEÇİM EKRANI
+             ========================================================= -->
+        <section id="screen-groups" class="hidden w-full max-w-5xl animate-pop-in">
+            <div class="parchment-card map-pattern rounded-2xl p-6 sm:p-10">
+                <div class="text-center mb-8">
+                    <span class="font-title text-xs font-bold uppercase tracking-widest text-red-900 bg-red-900/10 px-3 py-1 rounded-full">
+                        1. Adım • Mühürlü Ekip Seçimi
+                    </span>
+                    <h2 class="font-title text-2xl sm:text-4xl font-bold text-stone-900 mt-2">
+                        Grup Başkanı Mührü Seçsin
+                    </h2>
+                    <p class="text-stone-700 text-sm sm:text-base mt-1 max-w-xl mx-auto">
+                        Üç ekip parşömeni gizlilik mührüyle kapalıdır. Grup başkanınız aşağıdaki üç mühürden birine tıklayarak ekibinizin kimliğini açabilir.
+                    </p>
+                </div>
+
+                <div id="group-cards-container" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+
+                <div class="mt-8 text-center">
+                    <button onclick="app.goHome()" class="text-stone-700 hover:text-red-900 font-title text-sm font-bold inline-flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-arrow-left"></i> Ana Giriş Ekranına Dön
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             3. EKRAN: ÜÇ BİLGİ KARTI (KONU SEÇİM HARİTASI)
+             ========================================================= -->
+        <section id="screen-topics" class="hidden w-full max-w-6xl animate-pop-in">
+            <div class="parchment-card map-pattern rounded-2xl p-6 sm:p-10">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b-2 border-amber-800/30 pb-5 mb-7">
+                    <div>
+                        <div class="flex items-center gap-2 text-red-900 font-title text-xs font-bold uppercase tracking-wider">
+                            <i class="fa-solid fa-map"></i>
+                            <span>Kadim Yolculuk Haritası</span>
+                        </div>
+                        <h2 class="font-title text-2xl sm:text-3xl font-bold text-stone-900 mt-1">
+                            Hoş Geldiniz, <span id="topic-screen-group-name" class="text-red-900">Grup</span>!
+                        </h2>
+                        <p class="text-stone-700 text-sm mt-1">
+                            Keşfetmek istediğiniz tarihî bilgi kartını seçin. Her kartta sırayla açılan <strong>4 problem görevi</strong> bulunmaktadır.
+                        </p>
+                    </div>
+                    <div class="bg-stone-900 text-amber-200 px-4 py-3 rounded-xl border border-amber-600/60 flex items-center gap-3 self-start md:self-auto shadow-md">
+                        <i class="fa-solid fa-trophy text-yellow-400 text-2xl"></i>
+                        <div>
+                            <div class="text-xs text-amber-300/80">Grup Toplam Puanı</div>
+                            <div id="topic-screen-score" class="font-title text-xl font-bold text-yellow-400">0 Puan</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto pb-4">
+                    <div id="topics-grid" class="grid grid-cols-3 gap-5 sm:gap-7 min-w-[780px] lg:min-w-0 px-2 pt-2"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             4. EKRAN: GÖREV VE PROBLEM ÇÖZME EKRANI (4 AŞAMALI)
+             ========================================================= -->
+        <section id="screen-quest" class="hidden w-full max-w-4xl animate-pop-in">
+            <div class="parchment-card rounded-2xl overflow-hidden border-4 border-amber-800/80">
+                <div class="bg-stone-900 text-amber-100 p-4 sm:p-6 border-b-2 border-amber-600">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <button onclick="app.backToTopics()" class="text-xs sm:text-sm font-title text-amber-300 hover:text-white flex items-center gap-1.5 bg-stone-800 px-3 py-1.5 rounded-lg border border-amber-700/50 cursor-pointer">
+                            <i class="fa-solid fa-map-location-dot"></i> Bilgi Kartlarına Dön
+                        </button>
+                        <span id="quest-topic-title" class="font-title text-sm sm:text-base font-bold text-amber-400 tracking-wide">
+                            Mekke'den Bir Hayat
+                        </span>
+                        <span id="quest-difficulty-badge" class="text-xs font-title px-3 py-1 rounded-full bg-red-900 text-amber-200 border border-amber-500/40">
+                            1. Kapı • Kolay
+                        </span>
+                    </div>
+
+                    <div id="quest-doors-tracker" class="grid grid-cols-4 gap-2 sm:gap-4"></div>
+                </div>
+
+                <div class="p-6 sm:p-8 space-y-6">
+                    <div class="bg-amber-950/10 border-2 border-amber-800/40 rounded-xl p-5 relative">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <div class="flex items-center gap-2 text-red-950 font-title font-bold text-sm sm:text-base">
+                                <i class="fa-solid fa-scroll text-amber-800"></i>
+                                <span id="quest-info-title">Kısa Hatırlatma</span>
+                            </div>
+                            <span class="text-[11px] font-title uppercase tracking-wider text-amber-900 bg-amber-900/10 px-2.5 py-0.5 rounded-full font-bold">
+                                Kadim İpucu
+                            </span>
+                        </div>
+                        <p id="quest-info-text" class="text-stone-800 text-sm sm:text-base leading-relaxed italic"></p>
+                    </div>
+
+                    <div class="bg-white/65 border-2 border-stone-400/60 rounded-xl p-5 sm:p-6 shadow-inner">
+                        <div class="flex items-center gap-2 text-stone-900 font-title font-bold text-sm sm:text-base mb-3">
+                            <span class="w-7 h-7 rounded-full bg-red-900 text-amber-200 flex items-center justify-center text-xs">
+                                <i class="fa-solid fa-question"></i>
+                            </span>
+                            <span>Çözülmesi Gereken Problem:</span>
+                        </div>
+                        
+                        <p id="quest-problem-text" class="text-stone-900 font-semibold text-base sm:text-lg mb-5 leading-snug"></p>
+
+                        <div id="quest-options-container" class="space-y-3"></div>
+
+                        <div class="mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <button id="btn-check-answer" onclick="app.checkAnswer()" class="btn-burgundy px-6 py-3 rounded-xl text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-stamp"></i>
+                                <span>CEVABI MÜHÜRLE VE KONTROL ET</span>
+                            </button>
+
+                            <div id="problem-feedback" class="text-sm font-semibold"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             5. EKRAN: FİNAL EKRANI VE ANİMASYONLU HAZİNE SANDIĞI
+             ========================================================= -->
+        <section id="screen-final" class="hidden w-full max-w-4xl animate-pop-in">
+            <div class="parchment-card map-pattern rounded-2xl p-6 sm:p-10 text-center border-4 border-amber-600">
+                <div class="inline-block bg-red-900 text-amber-200 font-title text-xs font-bold px-4 py-1.5 rounded-full tracking-widest uppercase mb-3 shadow">
+                    <i class="fa-solid fa-crown text-yellow-400 mr-1"></i> 4 Kapının Tamamı Açıldı!
+                </div>
+
+                <h2 class="font-decorative text-2xl sm:text-4xl font-black text-stone-900 mb-2">
+                    BÜYÜK BİLGELİK HAZİNESİ
+                </h2>
+                <p id="final-subtitle" class="text-stone-700 text-sm sm:text-base max-w-xl mx-auto mb-6">
+                    Tebrikler! Seçtiğiniz rotadaki tüm tarihî problemleri başarıyla çözerek sandığın kilidini açmaya hak kazandınız.
+                </p>
+
+                <div class="my-6 flex flex-col items-center justify-center">
+                    <div id="treasure-chest-wrapper" onclick="app.openTreasureChest()" class="cursor-pointer group relative w-64 h-56 sm:w-72 sm:h-64 flex items-center justify-center select-none">
+                        <div class="chest-glow absolute inset-0 flex items-center justify-center pointer-events-none">
+                            <div class="w-48 h-48 rounded-full bg-yellow-400/40 blur-2xl"></div>
+                        </div>
+
+                        <svg viewBox="0 0 240 200" class="w-full h-full drop-shadow-2xl">
+                            <ellipse cx="120" cy="105" rx="85" ry="25" fill="#fde047" class="chest-glow"/>
+                            <rect x="30" y="95" width="180" height="85" rx="8" fill="#4a2511" stroke="#241005" stroke-width="4"/>
+                            <line x1="32" y1="122" x2="208" y2="122" stroke="#2e1508" stroke-width="3"/>
+                            <line x1="32" y1="150" x2="208" y2="150" stroke="#2e1508" stroke-width="3"/>
+                            <rect x="48" y="95" width="14" height="85" fill="#d4af37" stroke="#785a12" stroke-width="2"/>
+                            <rect x="178" y="95" width="14" height="85" fill="#d4af37" stroke="#785a12" stroke-width="2"/>
+                            <rect x="28" y="168" width="184" height="12" rx="4" fill="#b88e22" stroke="#5c4309" stroke-width="2"/>
+                            <g class="chest-lid">
+                                <path d="M26,96 C26,45 214,45 214,96 Z" fill="#5e3016" stroke="#241005" stroke-width="4"/>
+                                <path d="M48,96 C48,54 62,54 62,96 Z" fill="#d4af37" stroke="#785a12" stroke-width="2"/>
+                                <path d="M178,96 C178,54 192,54 192,96 Z" fill="#d4af37" stroke="#785a12" stroke-width="2"/>
+                                <rect x="26" y="86" width="188" height="12" rx="3" fill="#d4af37" stroke="#785a12" stroke-width="2"/>
+                            </g>
+                            <rect x="104" y="78" width="32" height="38" rx="6" fill="#f3d060" stroke="#785a12" stroke-width="3"/>
+                            <circle cx="120" cy="94" r="5" fill="#241005"/>
+                            <path d="M118,96 L122,96 L124,107 L116,107 Z" fill="#241005"/>
+                        </svg>
+                    </div>
+
+                    <button id="btn-open-chest" onclick="app.openTreasureChest()" class="btn-gold px-8 py-3.5 rounded-xl text-base sm:text-lg mt-2 flex items-center gap-2 cursor-pointer animate-bounce">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>HAZİNE SANDIĞINI AÇ</span>
+                    </button>
+                </div>
+
+                <div id="treasure-reward-panel" class="hidden animate-pop-in bg-stone-900 text-amber-100 border-2 border-amber-400 rounded-2xl p-6 sm:p-8 max-w-2xl mx-auto mt-4 shadow-2xl">
+                    <div class="flex justify-center gap-3 text-yellow-400 text-2xl mb-3">
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-trophy text-3xl"></i>
+                        <i class="fa-solid fa-star"></i>
+                    </div>
+                    <h3 id="reward-title" class="font-title text-xl sm:text-2xl font-bold text-yellow-300 mb-2">
+                        Kadim Bilgelik Mührü Kazanıldı!
+                    </h3>
+                    <p id="reward-wisdom-quote" class="italic text-amber-100/90 text-sm sm:text-base mb-5 leading-relaxed"></p>
+
+                    <div class="bg-black/40 border border-amber-600/40 rounded-xl p-4 mb-6">
+                        <div class="text-xs font-title text-amber-400 uppercase tracking-wider mb-2">Bu Rotada Toplanan Altın Anahtarlar</div>
+                        <div id="reward-keys-list" class="flex flex-wrap justify-center gap-2"></div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-center gap-4">
+                        <button onclick="app.backToTopics()" class="btn-gold px-6 py-3 rounded-xl text-sm flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-map"></i>
+                            <span>DİĞER BİLGİ KARTLARINA GEÇ</span>
+                        </button>
+                        <button onclick="app.switchGroup()" class="btn-burgundy px-6 py-3 rounded-xl text-sm flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-users"></i>
+                            <span>FARKLI GRUBA GEÇ</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="text-center py-4 px-4 text-amber-200/50 text-xs border-t border-amber-900/40 bg-stone-950/60">
+        Geçmişin İzinde – Siyer Yolculuğu • 9. Sınıf Din Kültürü ve Ahlak Bilgisi İnteraktif Eğitim Prototipi
+    </footer>
+
+    <!-- Bildirim Toast Kutusu -->
+    <div id="toast-notification" class="fixed bottom-5 right-5 z-50 hidden max-w-sm w-full bg-stone-900 border-2 border-amber-400 text-amber-100 rounded-xl p-4 shadow-2xl transition-all duration-300">
+        <div class="flex items-start gap-3">
+            <div id="toast-icon-box" class="w-9 h-9 rounded-full bg-amber-500/20 text-yellow-400 flex items-center justify-center shrink-0 mt-0.5">
+                <i id="toast-icon" class="fa-solid fa-check"></i>
+            </div>
+            <div class="flex-1">
+                <h4 id="toast-title" class="font-title font-bold text-sm text-yellow-300">Bildirim</h4>
+                <p id="toast-message" class="text-xs text-amber-100/90 mt-0.5">Mesaj içeriği</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sıfırlama Onay Modalı -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="parchment-card rounded-2xl max-w-md w-full p-6 text-center border-2 border-red-800 animate-pop-in">
+            <div class="w-14 h-14 rounded-full bg-red-900 text-amber-200 flex items-center justify-center mx-auto mb-3 text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 class="font-title text-xl font-bold text-stone-900 mb-2">İlerlemeyi Sıfırla</h3>
+            <p class="text-sm text-stone-700 mb-6">
+                Tüm grupların puanları, açılan mühürleri ve tamamlanan kapı ilerlemeleri sıfırlanacak. Devam etmek istiyor musunuz?
+            </p>
+            <div class="flex justify-center gap-3">
+                <button onclick="app.closeResetModal()" class="px-5 py-2.5 rounded-xl bg-stone-300 hover:bg-stone-400 text-stone-900 font-title text-xs font-bold cursor-pointer">
+                    VAZGEÇ
+                </button>
+                <button onclick="app.confirmResetAll()" class="btn-burgundy px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer">
+                    EVET, SIFIRLA
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const GROUPS_CONFIG = [
+            {
+                id: 'group1',
+                sealLabel: 'GİZLİ EKİP I',
+                name: 'Hira Kâşifleri',
+                subtitle: 'İlk vahyin ışığında hakikatin izini süren öncüler',
+                icon: 'fa-compass',
+                colorClass: 'from-red-900 to-stone-900'
+            },
+            {
+                id: 'group2',
+                sealLabel: 'GİZLİ EKİP II',
+                name: 'Sevr Yolcuları',
+                subtitle: 'Sabır ve tevekkül ile zorlukları aşan yolcular',
+                icon: 'fa-shield-halved',
+                colorClass: 'from-amber-800 to-stone-900'
+            },
+            {
+                id: 'group3',
+                sealLabel: 'GİZLİ EKİP III',
+                name: 'Medine Muhafızları',
+                subtitle: 'Kardeşlik ve adalet bilinciyle hareket eden muhafızlar',
+                icon: 'fa-mosque',
+                colorClass: 'from-stone-700 to-stone-950'
+            }
+        ];
+
+        const GAME_TOPICS = [
+            {
+                id: 'mekke',
+                title: "Mekke'den Bir Hayat",
+                era: "571 – 610 Yılları",
+                icon: "fa-kaaba",
+                description: "Hz. Muhammed’in (s.a.v.) doğumu, güvenilir kişiliği, Erdemliler Birliği ve Kâbe hakemliği ile Mekke yılları.",
+                wisdomQuote: "“Doğruluktan ayrılmayın; çünkü doğruluk iyiliğe, iyilik de cennete götürür.” (Hadis-i Şerif)",
+                tasks: [
+                    {
+                        level: "1. Kapı • Çok Kolay",
+                        infoTitle: "Kısa Hatırlatma • Kutlu Doğum",
+                        infoText: "Fil Vakası'nın yaşandığı yılın baharında, Rebiülevvel ayının 12. gecesinde Hicaz bölgesinin kalbi olan şehirde dünyaya teşrif etmiştir.",
+                        problem: "Hz. Muhammed (s.a.v.) kaç yılında ve nerede dünyaya gelmiştir?",
+                        options: ["610 – Medine", "571 – Mekke", "622 – Taif", "571 – Kudüs"],
+                        correctIndex: 1,
+                        keyword: "MEKKE"
+                    },
+                    {
+                        level: "2. Kapı • Kolay",
+                        infoTitle: "Kısa Hatırlatma • Güven Sembolü",
+                        infoText: "Peygamberlik öncesinde dahi Mekkeliler en değerli emanetlerini gözleri arkada kalmadan ona teslim eder, dürüstlüğüne hayranlık duyarlardı.",
+                        problem: "Mekke halkının, dürüstlüğü ve emanetlere sahip çıkması sebebiyle Hz. Muhammed'e (s.a.v.) peygamberlik öncesinde verdiği unvan aşağıdakilerden hangisidir?",
+                        options: ["El-Faruk", "Es-Sıddık", "El-Emin", "Zünnureyn"],
+                        correctIndex: 2,
+                        keyword: "EL-EMİN"
+                    },
+                    {
+                        level: "3. Kapı • Orta",
+                        infoTitle: "Kısa Hatırlatma • Erdemliler Yemini",
+                        infoText: "Gençlik yıllarında Mekke'ye dışarıdan gelen güçsüz ve kimsesiz tüccarların haklarının yenmesine seyirci kalmayarak adalet için ant içen topluluğa katılmıştır.",
+                        problem: "Hz. Muhammed'in (s.a.v.) gençlik yıllarında Mekke'de haksızlığa uğrayanların hakkını korumak ve toplumsal adaleti sağlamak amacıyla katıldığı erdemliler topluluğunun adı nedir?",
+                        options: ["Darü'n-Nedve", "Akabe Biatı", "Hilfü'l-Fudûl", "Ashab-ı Suffe"],
+                        correctIndex: 2,
+                        keyword: "ADALET"
+                    },
+                    {
+                        level: "4. Kapı • Zor",
+                        infoTitle: "Kısa Hatırlatma • Kâbe Hakemliği",
+                        infoText: "Kâbe onarımı sırasında kutsal taşı yerine koyma şerefini paylaşamayan kabileler kılıçlarını çekmek üzereyken, herkesi sürece dahil eden dahiyane bir yöntemle kan dökülmesini önlemiştir.",
+                        problem: "Kâbe'nin onarımı sırasında Hacerü'l-Esved taşını yerine yerleştirme onuru yüzünden Mekke kabileleri arasında savaş çıkma noktasına gelmiştir. Hz. Muhammed (s.a.v.) taşı bir örtünün üzerine koyup tüm kabile temsilcilerine örtünün uçlarından tutturarak krizi çözmüştür. Bu olay onun hangi yönünü doğrudan ortaya koyar?",
+                        options: [
+                            "Kabileler arası üstünlük anlayışını benimsediğini",
+                            "Ticari anlaşmazlıklarda taraf tuttuğunu",
+                            "Toplumsal uzlaştırıcılık ve kriz çözme ferasetini",
+                            "Askerî savunma stratejileri geliştirdiğini"
+                        ],
+                        correctIndex: 2,
+                        keyword: "FERASET"
+                    }
+                ]
+            },
+            {
+                id: 'vahiy',
+                title: "İlk Vahiy ve Mücadele",
+                era: "610 – 622 Yılları",
+                icon: "fa-book-quran",
+                description: "Nur Dağı'ndaki ilk vahiy, Darü'l-Erkam eğitim halkası, boykot yılları ve Taif'teki eşsiz merhamet örneği.",
+                wisdomQuote: "“Okuyun! Rabbiniz sonsuz kerem sahibidir; O, kalemle yazmayı öğretendir.” (Alak Suresi, 3-4)",
+                tasks: [
+                    {
+                        level: "1. Kapı • Kolay",
+                        infoTitle: "Kısa Hatırlatma • Nur Dağı'ndaki İlk Ses",
+                        infoText: "40 yaşına ulaştığında tefekkür için çekildiği mağarada vahiy meleği tarafından Alak Suresi'nin ilk beş ayeti kendisine indirilmiştir.",
+                        problem: "Hz. Muhammed'e (s.a.v.) ilk vahiy hangi dağdaki mağarada ve hangi melek aracılığıyla indirilmiştir?",
+                        options: [
+                            "Sevr Mağarası – Mikail (a.s.)",
+                            "Hira Mağarası – Cebrail (a.s.)",
+                            "Uhud Dağı – İsrafil (a.s.)",
+                            "Safa Tepesi – Azrail (a.s.)"
+                        ],
+                        correctIndex: 1,
+                        keyword: "HİRA"
+                    },
+                    {
+                        level: "2. Kapı • Orta",
+                        infoTitle: "Kısa Hatırlatma • İlk İlim ve Davet Yuvası",
+                        infoText: "Safa Tepesi'nin eteklerinde yer alan ve genç bir sahabiye ait olan bu ev, müşriklerin baskılarına karşı yeni inen ayetlerin güvenle öğrenildiği merkez olmuştur.",
+                        problem: "Mekke'de müşriklerin baskıları artınca Müslümanların yeni inen ayetleri güvenle öğrenmeleri ve ibadet etmeleri için merkez olarak kullanılan, İslam'ın ilk eğitim ve davet evi aşağıdakilerden hangisidir?",
+                        options: ["Darü'l-Erkam", "Kuba Mescidi", "Mescid-i Aksa", "Mescid-i Kıbleteyn"],
+                        correctIndex: 0,
+                        keyword: "ERKAM"
+                    },
+                    {
+                        level: "3. Kapı • Zor",
+                        infoTitle: "Kısa Hatırlatma • Taif'teki Merhamet Duası",
+                        infoText: "Amcası Ebu Talip ve eşi Hz. Hatice'yi kaybettiği Hüzün Yılı'nın ardından davet için gittiği şehirde taşlanmasına rağmen intikam yerine onlar için hidayet dilemiştir.",
+                        problem: "Hüzün Yılı'nın ardından İslam'ı tebliğ etmek için gittiği Taif'te taşlanan Hz. Muhammed (s.a.v.), kendisine zarar veren bu halkın helak edilmesi teklif edildiğinde; 'Hayır, ben onların soyundan yalnızca Allah'a kulluk edecek nesiller çıkmasını ümit ederim.' buyurmuştur. Bu tutum Peygamberimizin aşağıdaki evrensel özelliklerinden hangisiyle doğrudan ilişkilidir?",
+                        options: [
+                            "Âlemlere rahmet ve şefkat elçisi olması",
+                            "Siyasi anlaşma zemini araması",
+                            "Sadece kendi akrabalarını koruması",
+                            "Tebliğ görevine ara vermesi"
+                        ],
+                        correctIndex: 0,
+                        keyword: "RAHMET"
+                    },
+                    {
+                        level: "4. Kapı • Uzman",
+                        infoTitle: "Kısa Hatırlatma • Üç Yıllık Ağır Abluka",
+                        infoText: "Müşrikler İslam'ın yayılışını durdurmak için Müslümanlarla konuşmayı, alışveriş yapmayı ve evlenmeyi yasaklayan yazılı bir anlaşmayı Kâbe duvarına asmışlardır.",
+                        problem: "Mekkeli müşriklerin Müslümanlarla her türlü ticari ve sosyal ilişkiyi kestikleri üç yıllık ağır boykot sürecinde Müslümanları ayakta tutan en temel ahlaki duruş hangisidir?",
+                        options: [
+                            "İnançlarından taviz vermeden sebat ve sabır göstermeleri",
+                            "Ticari anlaşmalarla boykotu gizlice delmeleri",
+                            "Mekke'yi topluca terk ederek vazgeçmeleri",
+                            "Müşriklerle silahlı çatışmaya girmeleri"
+                        ],
+                        correctIndex: 0,
+                        keyword: "SEBAT"
+                    }
+                ]
+            },
+            {
+                id: 'hicret',
+                title: "Hicret ve Medine",
+                era: "622 – 632 Yılları",
+                icon: "fa-mosque",
+                description: "Ensar ve Muhacir kardeşliği, Mescid-i Nebevî ve Suffe eğitim ocağı ile Medine Sözleşmesi'nin evrensel ilkeleri.",
+                wisdomQuote: "“Müminler birbirlerini sevmede, birbirlerine merhamet etmede bir bedenin organları gibidir.” (Hadis-i Şerif)",
+                tasks: [
+                    {
+                        level: "1. Kapı • Orta",
+                        infoTitle: "Kısa Hatırlatma • Ensar ve Muhacir Dayanışması",
+                        infoText: "622 Hicreti sonrasında tüm mal varlıklarını Mekke'de bırakan göçmen Müslümanlar ile Medineli yerli Müslümanlar birbirleriyle kardeş ilan edilmiştir.",
+                        problem: "622 yılında Mekke'den Medine'ye yapılan Hicret sonrasında, Medineli yerli Müslümanlar (Ensar) ile Mekke'den göç eden Müslümanların (Muhacir) birbirleriyle kardeş ilan edilmesi uygulamasına İslam tarihinde ne ad verilir?",
+                        options: ["Hudeybiye", "Muâhât", "Fetih", "Veda"],
+                        correctIndex: 1,
+                        keyword: "MUÂHÂT"
+                    },
+                    {
+                        level: "2. Kapı • Zor",
+                        infoTitle: "Kısa Hatırlatma • Mescidin Bitişiğindeki Akademi",
+                        infoText: "Mescid-i Nebevî inşa edilirken kimsesiz sahabilerin barınması ve gece gündüz Kur'an ile ilim tahsil etmeleri için gölgelikli özel bir bölüm ayrılmıştır.",
+                        problem: "Medine'ye hicret edildikten hemen sonra inşa edilen Mescid-i Nebevî'nin bitişiğinde yer alan ve kimsesiz sahabilerin barınarak gece gündüz Kur'an ve ilim tahsil ettikleri bölüm aşağıdakilerden hangisidir?",
+                        options: ["Hira", "Suffe", "Sevr", "Mina"],
+                        correctIndex: 1,
+                        keyword: "SUFFE"
+                    },
+                    {
+                        level: "3. Kapı • Çok Zor",
+                        infoTitle: "Kısa Hatırlatma • Birlikte Yaşama Hukuku",
+                        infoText: "Medine'de yaşayan Müslümanlar, Yahudiler ve diğer kabilelerin temsilcileriyle ortaklaşa hazırlanan bu yazılı anayasa ile herkesin inanç özgürlüğü ve can güvenliği teminat altına alınmıştır.",
+                        problem: "Hz. Muhammed'in (s.a.v.) Medine'de yaşayan Müslümanlar, Yahudiler ve diğer kabilelerin temsilcileriyle ortaklaşa hazırladığı Medine Sözleşmesi'nin İslam medeniyeti açısından en temel sonucu aşağıdakilerden hangisidir?",
+                        options: [
+                            "Medine'deki ticaret yollarının dışa kapatılması",
+                            "Farklı inanç gruplarının hukuk devleti ilkesiyle barış içinde bir arada yaşaması",
+                            "Tüm kabilelerin tek bir soy altında birleştirilmesi",
+                            "Sadece ekonomik vergilerin düzenlenmesi"
+                        ],
+                        correctIndex: 1,
+                        keyword: "SÖZLEŞME"
+                    },
+                    {
+                        level: "4. Kapı • Uzman",
+                        infoTitle: "Kısa Hatırlatma • Evrensel İnsan Hakları Beyannamesi",
+                        infoText: "632 yılında yüz bini aşkın sahabiye hitaben irat edilen Veda Hutbesi'nde kan davaları kaldırılmış, kadın hakları korunmuş ve üstünlüğün yalnızca takvada olduğu vurgulanmıştır.",
+                        problem: "Hz. Muhammed'in (s.a.v.) Veda Hutbesi'nde 'Arab'ın Arap olmayana, Arap olmayanın da Arab'a üstünlüğü yoktur; üstünlük ancak takva iledir.' buyurması hangi evrensel ilkeyi vurgular?",
+                        options: [
+                            "Irk ve soy ayrımcılığının reddedilip insan eşitliğinin esas alınmasını",
+                            "Yalnızca ticaret yapanların üstün sayılmasını",
+                            "Kabile geleneklerinin aynen sürdürülmesini",
+                            "Sadece Medine halkının ayrıcalıklı olmasını"
+                        ],
+                        correctIndex: 0,
+                        keyword: "EŞİTLİK"
+                    }
+                ]
+            }
+        ];
+
+        const app = {
+            STORAGE_KEY: 'siyer_yolculugu_v3_state',
+            state: {
+                soundEnabled: true,
+                activeGroupId: null,
+                activeTopicId: null,
+                selectedOptionIndex: null,
+                revealedGroups: {
+                    group1: false,
+                    group2: false,
+                    group3: false
+                },
+                groups: {}
+            },
+
+            init() {
+                this.loadState();
+                this.updateSoundIcon();
+                this.generateQRCode();
+                if (this.state.activeGroupId && this.state.groups[this.state.activeGroupId]) {
+                    this.updateNavbar();
+                }
+            },
+
+            generateQRCode() {
+                const qrContainer = document.getElementById('qrcode-box');
+                if (!qrContainer || typeof QRCode === 'undefined') return;
+                qrContainer.innerHTML = '';
+                const currentUrl = window.location.href;
+                new QRCode(qrContainer, {
+                    text: currentUrl,
+                    width: 120,
+                    height: 120,
+                    colorDark: "#2c1a0e",
+                    colorLight: "#fffbeb",
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            },
+
+            createDefaultState() {
+                const groupsData = {};
+                GROUPS_CONFIG.forEach(g => {
+                    groupsData[g.id] = {
+                        score: 0,
+                        progress: {
+                            mekke: { completedTasks: 0, chestOpened: false },
+                            vahiy: { completedTasks: 0, chestOpened: false },
+                            hicret: { completedTasks: 0, chestOpened: false }
+                        }
+                    };
+                });
+                return {
+                    soundEnabled: true,
+                    activeGroupId: null,
+                    activeTopicId: null,
+                    selectedOptionIndex: null,
+                    revealedGroups: {
+                        group1: false,
+                        group2: false,
+                        group3: false
+                    },
+                    groups: groupsData
+                };
+            },
+
+            loadState() {
+                try {
+                    const saved = localStorage.getItem(this.STORAGE_KEY);
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        const def = this.createDefaultState();
+                        this.state = {
+                            ...def,
+                            ...parsed,
+                            revealedGroups: { ...def.revealedGroups, ...(parsed.revealedGroups || {}) },
+                            groups: { ...def.groups, ...(parsed.groups || {}) }
+                        };
+                    } else {
+                        this.state = this.createDefaultState();
+                        this.saveState();
+                    }
+                } catch (e) {
+                    console.error("Kayıt okuma hatası:", e);
+                    this.state = this.createDefaultState();
+                }
+            },
+
+            saveState() {
+                try {
+                    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.state));
+                } catch (e) {
+                    console.error("Kayıt yazma hatası:", e);
+                }
+            },
+
+            playSound(type) {
+                if (!this.state.soundEnabled || typeof Tone === 'undefined') return;
+                try {
+                    if (Tone.context.state !== 'running') {
+                        Tone.start();
+                    }
+                    const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                    synth.volume.value = -10;
+
+                    if (type === 'click') {
+                        synth.triggerAttackRelease("C5", "32n");
+                    } else if (type === 'sealBreak') {
+                        synth.triggerAttackRelease(["D4", "A4", "D5"], "8n");
+                    } else if (type === 'success') {
+                        synth.triggerAttackRelease(["C5", "E5", "G5"], "16n");
+                    } else if (type === 'error') {
+                        synth.triggerAttackRelease(["E3", "Eb3"], "8n");
+                    } else if (type === 'unlock') {
+                        synth.triggerAttackRelease(["D5", "F#5", "A5", "D6"], "8n");
+                    } else if (type === 'treasure') {
+                        const now = Tone.now();
+                        synth.triggerAttackRelease("C5", "8n", now);
+                        synth.triggerAttackRelease("E5", "8n", now + 0.12);
+                        synth.triggerAttackRelease("G5", "8n", now + 0.24);
+                        synth.triggerAttackRelease(["C6", "E6", "G6"], "2n", now + 0.36);
+                    }
+                } catch (err) {}
+            },
+
+            toggleSound() {
+                this.state.soundEnabled = !this.state.soundEnabled;
+                this.saveState();
+                this.updateSoundIcon();
+                if (this.state.soundEnabled) this.playSound('click');
+            },
+
+            updateSoundIcon() {
+                const icon = document.getElementById('sound-icon');
+                if (icon) {
+                    icon.className = this.state.soundEnabled
+                        ? 'fa-solid fa-volume-high text-sm'
+                        : 'fa-solid fa-volume-xmark text-sm text-stone-500';
+                }
+            },
+
+            showScreen(screenId) {
+                const screens = ['screen-home', 'screen-groups', 'screen-topics', 'screen-quest', 'screen-final'];
+                screens.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.classList.add('hidden');
+                });
+
+                const target = document.getElementById(screenId);
+                if (target) {
+                    target.classList.remove('hidden');
+                }
+
+                const navbar = document.getElementById('top-navbar');
+                if (screenId === 'screen-home') {
+                    navbar.classList.add('hidden');
+                } else {
+                    navbar.classList.remove('hidden');
+                }
+                this.updateNavbar();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            },
+
+            updateNavbar() {
+                const groupBadge = document.getElementById('nav-group-badge');
+                const scoreBox = document.getElementById('nav-score-box');
+
+                if (this.state.activeGroupId) {
+                    const gConf = GROUPS_CONFIG.find(g => g.id === this.state.activeGroupId);
+                    const gData = this.state.groups[this.state.activeGroupId];
+                    if (gConf && gData) {
+                        groupBadge.classList.remove('hidden');
+                        scoreBox.classList.remove('hidden');
+                        document.getElementById('nav-group-name').textContent = gConf.name;
+                        document.getElementById('nav-group-icon').className = `fa-solid ${gConf.icon} text-amber-400 text-sm`;
+                        document.getElementById('nav-score-value').textContent = gData.score;
+                    }
+                } else {
+                    groupBadge.classList.add('hidden');
+                    scoreBox.classList.add('hidden');
+                }
+            },
+
+            getActiveGroup() {
+                return this.state.groups[this.state.activeGroupId];
+            },
+
+            goHome() {
+                this.playSound('click');
+                this.showScreen('screen-home');
+            },
+
+            goToGroupSelect() {
+                this.playSound('click');
+                this.renderGroupCards();
+                this.showScreen('screen-groups');
+            },
+
+            switchGroup() {
+                this.playSound('click');
+                this.state.activeGroupId = null;
+                this.state.activeTopicId = null;
+                this.saveState();
+                this.goToGroupSelect();
+            },
+
+            revealGroupSeal(groupId) {
+                this.playSound('sealBreak');
+                this.state.revealedGroups[groupId] = true;
+                this.saveState();
+                this.renderGroupCards();
+                const gConf = GROUPS_CONFIG.find(g => g.id === groupId);
+                this.showToast("Mühür Kırıldı!", `${gConf.name} parşömeni açıldı.`, true);
+            },
+
+            hideGroupSeal(event, groupId) {
+                event.stopPropagation();
+                this.playSound('click');
+                this.state.revealedGroups[groupId] = false;
+                this.saveState();
+                this.renderGroupCards();
+            },
+
+            renderGroupCards() {
+                const container = document.getElementById('group-cards-container');
+                container.innerHTML = '';
+
+                GROUPS_CONFIG.forEach((g, idx) => {
+                    const isRevealed = this.state.revealedGroups[g.id];
+                    const gData = this.state.groups[g.id];
+                    const totalCompleted = Object.values(gData.progress).reduce((acc, p) => acc + p.completedTasks, 0);
+
+                    const card = document.createElement('div');
+
+                    if (!isRevealed) {
+                        card.className = "sealed-chest-card rounded-2xl p-6 text-center cursor-pointer flex flex-col items-center justify-between min-h-[330px] relative overflow-hidden group";
+                        card.onclick = () => this.revealGroupSeal(g.id);
+                        card.innerHTML = `
+                            <div class="w-full flex items-center justify-between text-amber-500/70 text-xs font-title">
+                                <span><i class="fa-solid fa-lock mr-1"></i> MÜHÜRLÜ</span>
+                                <span>#0${idx + 1}</span>
+                            </div>
+
+                            <div class="my-4 flex flex-col items-center">
+                                <div class="w-24 h-24 rounded-full wax-seal flex items-center justify-center text-amber-300 group-hover:scale-110 transition-transform duration-300 shadow-2xl">
+                                    <i class="fa-solid fa-stamp text-3xl"></i>
+                                </div>
+                                <h3 class="font-decorative text-xl font-bold text-amber-300 tracking-wider mt-4">
+                                    ${g.sealLabel}
+                                </h3>
+                                <p class="text-amber-200/75 text-xs mt-1.5 max-w-[210px]">
+                                    Bu ekibin kimliği gizlidir. Açmak için grup başkanı mühre tıklasın.
+                                </p>
+                            </div>
+
+                            <div class="w-full bg-amber-500/15 border border-amber-500/40 text-amber-200 font-title text-xs font-bold py-2.5 px-4 rounded-xl group-hover:bg-amber-500 group-hover:text-stone-950 transition">
+                                <i class="fa-solid fa-hand-pointer mr-1.5"></i> MÜHRÜ AÇ
+                            </div>
+                        `;
+                    } else {
+                        card.className = "animate-pop-in bg-stone-900 text-amber-100 border-2 border-amber-400 rounded-2xl p-6 flex flex-col justify-between shadow-2xl min-h-[330px] relative";
+                        card.innerHTML = `
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="text-xs font-title text-emerald-400 bg-emerald-950/80 border border-emerald-500/40 px-2.5 py-0.5 rounded-full">
+                                        <i class="fa-solid fa-lock-open mr-1"></i> Mühür Açıldı
+                                    </span>
+                                    <button onclick="app.hideGroupSeal(event, '${g.id}')" title="Mührü Tekrar Kapat / Gizle" class="w-8 h-8 rounded-lg bg-stone-800 hover:bg-stone-700 text-amber-300 flex items-center justify-center text-xs cursor-pointer">
+                                        <i class="fa-solid fa-eye-slash"></i>
+                                    </button>
+                                </div>
+
+                                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br ${g.colorClass} border-2 border-amber-400 flex items-center justify-center mx-auto mb-3 shadow-lg">
+                                    <i class="fa-solid ${g.icon} text-2xl text-yellow-300"></i>
+                                </div>
+
+                                <h3 class="font-title text-xl font-bold text-center text-amber-300 mb-1">${g.name}</h3>
+                                <p class="text-xs text-center text-amber-100/75 mb-4">${g.subtitle}</p>
+                            </div>
+
+                            <div>
+                                <div class="bg-black/45 rounded-xl p-3 mb-4 border border-amber-800/40 space-y-1.5 text-xs">
+                                    <div class="flex justify-between">
+                                        <span class="text-amber-200/70">Kazanılan Puan:</span>
+                                        <span class="font-bold text-yellow-400">${gData.score} Puan</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-amber-200/70">Açılan Kapı Sayısı:</span>
+                                        <span class="font-bold text-emerald-400">${totalCompleted} / 12 Kapı</span>
+                                    </div>
+                                </div>
+
+                                <button onclick="app.selectGroup('${g.id}')" class="btn-gold w-full py-3 rounded-xl text-sm flex items-center justify-center gap-2 cursor-pointer">
+                                    <span>EKİPLE DEVAM ET</span>
+                                    <i class="fa-solid fa-arrow-right"></i>
+                                </button>
+                            </div>
+                        `;
+                    }
+                    container.appendChild(card);
+                });
+            },
+
+            selectGroup(groupId) {
+                this.playSound('unlock');
+                this.state.activeGroupId = groupId;
+                this.saveState();
+                this.renderTopicsScreen();
+                this.showScreen('screen-topics');
+            },
+
+            backToTopics() {
+                this.playSound('click');
+                this.renderTopicsScreen();
+                this.showScreen('screen-topics');
+            },
+
+            renderTopicsScreen() {
+                const gConf = GROUPS_CONFIG.find(g => g.id === this.state.activeGroupId);
+                const gData = this.getActiveGroup();
+
+                document.getElementById('topic-screen-group-name').textContent = gConf.name;
+                document.getElementById('topic-screen-score').textContent = `${gData.score} Puan`;
+
+                const grid = document.getElementById('topics-grid');
+                grid.innerHTML = '';
+
+                GAME_TOPICS.forEach((topic, index) => {
+                    const prog = gData.progress[topic.id];
+                    const completed = prog.completedTasks;
+                    const isFinished = completed >= 4;
+                    const percent = (completed / 4) * 100;
+
+                    const card = document.createElement('div');
+                    card.className = "flex flex-col justify-between group";
+                    card.innerHTML = `
+                        <div class="scroll-roll-top"></div>
+                        <div class="scroll-parchment flex-1 px-4 sm:px-5 py-4 flex flex-col justify-between text-stone-900">
+                            <div class="scroll-inner-frame rounded-lg p-4 flex-1 flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between gap-2 border-b border-amber-900/25 pb-2.5 mb-3">
+                                        <span class="text-[11px] font-title font-bold bg-red-900 text-amber-100 px-2.5 py-0.5 rounded-full shadow-sm">
+                                            ${index + 1}. Parşömen
+                                        </span>
+                                        <span class="text-[11px] font-title font-bold text-amber-950">
+                                            ${topic.era}
+                                        </span>
+                                    </div>
+
+                                    <div class="w-14 h-14 rounded-full wax-seal flex items-center justify-center text-amber-200 text-xl mx-auto mb-3 shadow-md group-hover:scale-105 transition-transform">
+                                        <i class="fa-solid ${topic.icon}"></i>
+                                    </div>
+
+                                    <h3 class="font-title text-lg sm:text-xl font-extrabold text-center text-red-950 mb-2 leading-snug">
+                                        ${topic.title}
+                                    </h3>
+                                    <p class="text-xs sm:text-[13px] text-stone-800 text-center leading-relaxed mb-4">
+                                        ${topic.description}
+                                    </p>
+                                </div>
+
+                                <div>
+                                    <div class="bg-amber-950/10 border border-amber-900/25 rounded-lg p-2.5 mb-4">
+                                        <div class="flex justify-between text-[11px] font-bold mb-1">
+                                            <span class="text-stone-800">Kapı Kilidi:</span>
+                                            <span class="${isFinished ? 'text-emerald-800' : 'text-red-900'}">
+                                                ${completed} / 4 Açıldı
+                                            </span>
+                                        </div>
+                                        <div class="w-full h-2 bg-amber-950/20 rounded-full overflow-hidden">
+                                            <div class="h-full bg-gradient-to-r from-red-900 via-amber-700 to-amber-500 transition-all duration-500" style="width: ${percent}%"></div>
+                                        </div>
+                                    </div>
+
+                                    <button onclick="app.startTopic('${topic.id}')" class="${isFinished ? 'btn-burgundy' : 'btn-gold'} w-full py-2.5 px-3 rounded-lg text-xs font-bold tracking-wide flex items-center justify-center gap-2 cursor-pointer">
+                                        <i class="fa-solid ${isFinished ? 'fa-box-open' : 'fa-scroll'}"></i>
+                                        <span>${isFinished ? 'HAZİNEYİ GÖRÜNTÜLE' : (completed > 0 ? `${completed + 1}. GÖREVE DEVAM ET` : 'PARŞÖMENİ SEÇ')}</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="scroll-roll-bottom"></div>
+                    `;
+                    grid.appendChild(card);
+                });
+            },
+
+            startTopic(topicId) {
+                this.playSound('click');
+                this.state.activeTopicId = topicId;
+                this.saveState();
+
+                const gData = this.getActiveGroup();
+                const completed = gData.progress[topicId].completedTasks;
+
+                if (completed >= 4) {
+                    this.showFinalScreen();
+                } else {
+                    this.openQuestScreen(topicId);
+                }
+            },
+
+            openQuestScreen(topicId) {
+                const topic = GAME_TOPICS.find(t => t.id === topicId);
+                const gData = this.getActiveGroup();
+                const taskIndex = gData.progress[topicId].completedTasks;
+                const task = topic.tasks[taskIndex];
+
+                this.state.selectedOptionIndex = null;
+
+                document.getElementById('quest-topic-title').textContent = topic.title;
+                document.getElementById('quest-difficulty-badge').textContent = task.level;
+
+                const doorsTracker = document.getElementById('quest-doors-tracker');
+                doorsTracker.innerHTML = '';
+                for (let i = 0; i < 4; i++) {
+                    const isDone = i < taskIndex;
+                    const isCurrent = i === taskIndex;
+                    const doorDiv = document.createElement('div');
+                    doorDiv.className = `rounded-lg p-2 text-center border text-xs font-title transition ${
+                        isDone
+                            ? 'bg-emerald-950/90 border-emerald-400 text-emerald-300'
+                            : isCurrent
+                            ? 'bg-amber-500/25 border-yellow-400 text-yellow-300 shadow'
+                            : 'bg-stone-950/70 border-stone-700 text-stone-500'
+                    }`;
+                    doorDiv.innerHTML = `
+                        <i class="fa-solid ${isDone ? 'fa-door-open text-emerald-400' : isCurrent ? 'fa-key text-yellow-400' : 'fa-door-closed'} mb-1 block"></i>
+                        <span>${i + 1}. Kapı</span>
+                    `;
+                    doorsTracker.appendChild(doorDiv);
+                }
+
+                document.getElementById('quest-info-title').textContent = task.infoTitle;
+                document.getElementById('quest-info-text').textContent = task.infoText;
+                document.getElementById('quest-problem-text').textContent = task.problem;
+
+                const optionsContainer = document.getElementById('quest-options-container');
+                optionsContainer.innerHTML = '';
+                const letters = ['A', 'B', 'C', 'D'];
+
+                task.options.forEach((optText, idx) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'option-btn w-full text-left p-3.5 sm:p-4 rounded-xl flex items-center gap-3.5 cursor-pointer text-stone-900 font-medium text-sm sm:text-base';
+                    btn.onclick = () => this.selectOption(idx, btn);
+                    btn.innerHTML = `
+                        <span class="w-8 h-8 rounded-lg bg-amber-900/15 border border-amber-800/40 font-title font-bold flex items-center justify-center shrink-0 text-sm">
+                            ${letters[idx]}
+                        </span>
+                        <span>${optText}</span>
+                    `;
+                    optionsContainer.appendChild(btn);
+                });
+
+                document.getElementById('problem-feedback').innerHTML = '';
+                const checkBtn = document.getElementById('btn-check-answer');
+                checkBtn.disabled = false;
+                checkBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+                this.showScreen('screen-quest');
+            },
+
+            selectOption(idx, btnElement) {
+                const checkBtn = document.getElementById('btn-check-answer');
+                if (checkBtn.disabled) return;
+
+                this.playSound('click');
+                this.state.selectedOptionIndex = idx;
+
+                document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected-option'));
+                btnElement.classList.add('selected-option');
+            },
+
+            checkAnswer() {
+                const feedbackEl = document.getElementById('problem-feedback');
+
+                if (this.state.selectedOptionIndex === null) {
+                    this.playSound('error');
+                    feedbackEl.innerHTML = `<span class="text-red-800"><i class="fa-solid fa-circle-exclamation mr-1"></i> Lütfen önce bir seçenek işaretleyin!</span>`;
+                    return;
+                }
+
+                const topic = GAME_TOPICS.find(t => t.id === this.state.activeTopicId);
+                const gData = this.getActiveGroup();
+                const taskIndex = gData.progress[topic.id].completedTasks;
+                const task = topic.tasks[taskIndex];
+
+                if (this.state.selectedOptionIndex === task.correctIndex) {
+                    this.playSound('success');
+
+                    const earnedPoints = 100 + (taskIndex * 25);
+                    gData.score += earnedPoints;
+                    this.saveState();
+                    this.updateNavbar();
+
+                    const checkBtn = document.getElementById('btn-check-answer');
+                    checkBtn.disabled = true;
+                    checkBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                    document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+
+                    feedbackEl.innerHTML = `<span class="text-emerald-800 font-bold"><i class="fa-solid fa-circle-check mr-1"></i> Tebrikler! Doğru cevap (+${earnedPoints} Puan). Sonraki kapıya geçiliyor...</span>`;
+
+                    setTimeout(() => {
+                        this.advanceToNextQuest();
+                    }, 950);
+
+                } else {
+                    this.playSound('error');
+                    feedbackEl.innerHTML = `<span class="text-red-800 font-bold"><i class="fa-solid fa-rotate-right mr-1"></i> Yanlış cevap! Kadim bilgi notunu tekrar okuyup yeniden deneyin.</span>`;
+                    this.showToast("Tekrar Deneyin", "Seçtiğiniz cevap doğru değil. Parşömeni dikkatlice inceleyin.", false);
+                }
+            },
+
+            advanceToNextQuest() {
+                this.playSound('unlock');
+                const gData = this.getActiveGroup();
+                const topic = GAME_TOPICS.find(t => t.id === this.state.activeTopicId);
+                const taskIndex = gData.progress[topic.id].completedTasks;
+
+                gData.progress[topic.id].completedTasks += 1;
+                this.saveState();
+
+                const newCompletedCount = gData.progress[topic.id].completedTasks;
+                if (newCompletedCount >= 4) {
+                    this.showToast("Tüm Kapılar Açıldı!", "Büyük bilgelik sandığına ulaştınız!", true);
+                    this.showFinalScreen();
+                } else {
+                    this.showToast(`${taskIndex + 1}. Kapı Açıldı!`, `${newCompletedCount + 1}. göreve geçildi.`, true);
+                    this.openQuestScreen(topic.id);
+                }
+            },
+
+            showFinalScreen() {
+                const topic = GAME_TOPICS.find(t => t.id === this.state.activeTopicId);
+                const gData = this.getActiveGroup();
+                const prog = gData.progress[topic.id];
+
+                document.getElementById('final-subtitle').textContent =
+                    `"${topic.title}" rotasındaki 4 görevin tamamını başarıyla bitirdiniz!`;
+
+                const chestWrapper = document.getElementById('treasure-chest-wrapper');
+                const openBtn = document.getElementById('btn-open-chest');
+                const rewardPanel = document.getElementById('treasure-reward-panel');
+
+                document.getElementById('reward-wisdom-quote').textContent = topic.wisdomQuote;
+                const keysList = document.getElementById('reward-keys-list');
+                keysList.innerHTML = '';
+                topic.tasks.forEach(t => {
+                    const badge = document.createElement('span');
+                    badge.className = 'bg-amber-500/20 border border-amber-400 text-yellow-300 font-title text-xs font-bold px-3 py-1 rounded-full inline-flex items-center gap-1.5';
+                    badge.innerHTML = `<i class="fa-solid fa-key text-yellow-400"></i> ${t.keyword}`;
+                    keysList.appendChild(badge);
+                });
+
+                if (prog.chestOpened) {
+                    chestWrapper.classList.add('chest-open');
+                    openBtn.classList.add('hidden');
+                    rewardPanel.classList.remove('hidden');
+                } else {
+                    chestWrapper.classList.remove('chest-open');
+                    openBtn.classList.remove('hidden');
+                    rewardPanel.classList.add('hidden');
+                }
+
+                this.showScreen('screen-final');
+            },
+
+            openTreasureChest() {
+                const topic = GAME_TOPICS.find(t => t.id === this.state.activeTopicId);
+                const gData = this.getActiveGroup();
+                const prog = gData.progress[topic.id];
+
+                if (!prog.chestOpened) {
+                    this.playSound('treasure');
+                    prog.chestOpened = true;
+                    gData.score += 250;
+                    this.saveState();
+                    this.updateNavbar();
+                    this.showToast("Hazine Açıldı! (+250 Bonus Puan)", "Kadim bilgelik ödülüne ulaştınız!", true);
+                }
+
+                document.getElementById('treasure-chest-wrapper').classList.add('chest-open');
+                document.getElementById('btn-open-chest').classList.add('hidden');
+
+                setTimeout(() => {
+                    document.getElementById('treasure-reward-panel').classList.remove('hidden');
+                }, 550);
+            },
+
+            toastTimeout: null,
+            showToast(title, message, isSuccess = true) {
+                const toast = document.getElementById('toast-notification');
+                const iconBox = document.getElementById('toast-icon-box');
+                const icon = document.getElementById('toast-icon');
+
+                document.getElementById('toast-title').textContent = title;
+                document.getElementById('toast-message').textContent = message;
+
+                if (isSuccess) {
+                    toast.className = "fixed bottom-5 right-5 z-50 max-w-sm w-full bg-stone-900 border-2 border-amber-400 text-amber-100 rounded-xl p-4 shadow-2xl animate-pop-in";
+                    iconBox.className = "w-9 h-9 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5";
+                    icon.className = "fa-solid fa-check";
+                } else {
+                    toast.className = "fixed bottom-5 right-5 z-50 max-w-sm w-full bg-red-950 border-2 border-red-400 text-red-100 rounded-xl p-4 shadow-2xl animate-pop-in";
+                    iconBox.className = "w-9 h-9 rounded-full bg-red-500/20 text-red-300 flex items-center justify-center shrink-0 mt-0.5";
+                    icon.className = "fa-solid fa-xmark";
+                }
+
+                toast.classList.remove('hidden');
+                clearTimeout(this.toastTimeout);
+                this.toastTimeout = setTimeout(() => {
+                    toast.classList.add('hidden');
+                }, 3600);
+            },
+
+            openResetModal() {
+                this.playSound('click');
+                document.getElementById('reset-modal').classList.remove('hidden');
+            },
+
+            closeResetModal() {
+                this.playSound('click');
+                document.getElementById('reset-modal').classList.add('hidden');
+            },
+
+            confirmResetAll() {
+                localStorage.removeItem(this.STORAGE_KEY);
+                this.state = this.createDefaultState();
+                this.saveState();
+                this.closeResetModal();
+                this.showToast("Oyun Sıfırlandı", "Tüm grup ilerlemeleri ve mühürler başlangıç haline döndü.", true);
+                this.goHome();
+            }
+        };
+
+        window.onload = function () {
+            app.init();
+        };
+    </script>
+</body>
+</html>
