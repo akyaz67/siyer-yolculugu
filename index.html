@@ -13,9 +13,9 @@
     <!-- Font Awesome İkonları -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Tone.js Ses Efektleri -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js" defer></script>
     <!-- QRCode.js -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
 
     <style>
         :root {
@@ -237,9 +237,12 @@
             box-shadow: 0 2px 8px rgba(243, 208, 96, 0.45);
         }
 
-        #qrcode-box img, #qrcode-box canvas {
+        #qrcode-box img, #qrcode-box canvas,
+        #qr-modal-box img, #qr-modal-box canvas {
             margin: 0 auto;
             display: block;
+            max-width: 100%;
+            height: auto;
         }
     </style>
 </head>
@@ -315,13 +318,14 @@
                 <!-- QR Kod ve Hızlı Katılım Alanı -->
                 <div class="max-w-2xl mx-auto bg-stone-900/95 text-amber-100 border-2 border-amber-500/80 rounded-2xl p-5 sm:p-6 mb-7 shadow-2xl">
                     <div class="flex flex-col sm:flex-row items-center gap-6 text-left">
-                        <!-- Yüksek Kontrastlı Dinamik QR Kod Kutusu -->
-                        <div class="bg-white p-3.5 rounded-xl border-4 border-amber-400 shadow-lg shrink-0 text-center">
+                        <!-- Yüksek Kontrastlı Dinamik QR Kod Kutusu (Büyütülebilir) -->
+                        <button type="button" onclick="app.openQrModal()" title="Projektör için QR Kodu Büyüt" class="bg-white p-3.5 rounded-xl border-4 border-amber-400 shadow-lg shrink-0 text-center cursor-pointer group hover:scale-[1.03] hover:border-yellow-300 transition">
                             <div id="qrcode-box" class="w-40 h-40 flex items-center justify-center bg-white"></div>
-                            <span class="block text-[10px] font-title font-bold text-stone-950 mt-2 tracking-wider">
-                                KAMERA İLE OKUT
+                            <span class="inline-flex items-center justify-center gap-1.5 text-[10px] font-title font-bold text-stone-950 mt-2 tracking-wider group-hover:text-red-900">
+                                <i class="fa-solid fa-up-right-and-down-left-from-center"></i>
+                                <span>BÜYÜTMEK İÇİN DOKUN</span>
                             </span>
-                        </div>
+                        </button>
 
                         <div class="flex-1 text-center sm:text-left">
                             <div class="inline-flex items-center gap-1.5 text-xs font-title font-bold text-yellow-400 uppercase tracking-wider mb-1">
@@ -464,6 +468,12 @@
                 </button>
             </div>
         </section>
+        <script>
+            if (window.location.search.indexOf('room=') !== -1) {
+                document.getElementById('screen-home').classList.add('hidden');
+                document.getElementById('screen-client-wait').classList.remove('hidden');
+            }
+        </script>
 
         <!-- =========================================================
              1.6 EKRAN: ANA BİLGİSAYAR CANLI İZLEME PANELİ
@@ -863,6 +873,53 @@
         </div>
     </div>
 
+    <!-- Projektör İçin Büyük QR Kod Modalı -->
+    <div id="qr-fullscreen-modal" onclick="if(event.target === this) app.closeQrModal()" class="fixed inset-0 z-50 hidden bg-black/90 backdrop-blur-md flex items-center justify-center p-4 sm:p-6">
+        <div class="bg-stone-900 text-amber-100 border-2 border-amber-400 rounded-3xl max-w-xl w-full p-6 sm:p-8 text-center shadow-2xl animate-pop-in relative">
+            <button type="button" onclick="app.closeQrModal()" title="Kapat" class="absolute top-4 right-4 w-10 h-10 rounded-xl bg-stone-800 hover:bg-stone-700 border border-amber-600/50 text-amber-200 flex items-center justify-center cursor-pointer">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <div class="inline-flex items-center gap-2 text-xs font-title font-bold text-yellow-400 uppercase tracking-widest mb-1">
+                <i class="fa-solid fa-qrcode"></i>
+                <span>Sınıf Katılım Kodu</span>
+            </div>
+            <h3 class="font-decorative text-2xl sm:text-3xl font-black text-amber-200 mb-2">
+                KAMERAYI EKRANA TUTUN
+            </h3>
+            <p class="text-xs sm:text-sm text-amber-100/80 mb-5">
+                Grup liderleri kodu okuttuktan sonra grup adlarını yazıp bekleyebilir.
+            </p>
+
+            <div class="bg-white p-5 sm:p-6 rounded-2xl border-4 border-amber-400 shadow-2xl inline-block mx-auto mb-5">
+                <div id="qr-modal-box" class="w-[260px] h-[260px] sm:w-[340px] sm:h-[340px] flex items-center justify-center bg-white"></div>
+            </div>
+
+            <div class="bg-black/45 border border-amber-700/50 rounded-2xl p-3.5 mb-5 text-xs">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="font-title font-bold text-amber-300">Bağlanan Ekipler</span>
+                    <span id="qr-modal-connected-count" class="font-title font-bold text-emerald-400 bg-emerald-950 border border-emerald-500/40 px-2.5 py-0.5 rounded-full">
+                        0 Cihaz Bağlı
+                    </span>
+                </div>
+                <div id="qr-modal-teams-list" class="flex flex-wrap justify-center gap-1.5 text-amber-200/70">
+                    <span>Henüz bağlanan ekip yok.</span>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <button type="button" onclick="app.closeQrModal(); app.hostStartGame();" class="btn-gold px-6 py-3 rounded-xl text-sm flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-play"></i>
+                    <span>OYUNA BAŞLA</span>
+                </button>
+                <button type="button" onclick="app.closeQrModal()" class="btn-burgundy px-5 py-3 rounded-xl text-sm flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-compress"></i>
+                    <span>KÜÇÜLT / KAPAT</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const GROUPS_CONFIG = [
             {
@@ -1068,6 +1125,7 @@
             ws: null,
             wsRetryMs: 1000,
             wsReconnectTimer: null,
+            wsFailCount: 0,
             role: 'host', // 'host' (ana bilgisayar) veya 'client' (QR ile bağlanan telefon)
             singleDeviceMode: false,
             roomId: null,
@@ -1164,6 +1222,7 @@
 
                     ws.onopen = () => {
                         this.wsRetryMs = 1000;
+                        this.wsFailCount = 0;
                         if (this.role === 'host') {
                             this.sendWs({
                                 type: 'host:create',
@@ -1194,16 +1253,32 @@
 
                     ws.onclose = () => {
                         if (this.singleDeviceMode) return;
+                        this.wsFailCount += 1;
+                        const isStaticGithub = window.location.hostname.endsWith('github.io');
+
                         if (this.role === 'host') {
                             const dot = document.getElementById('host-status-dot');
                             const txt = document.getElementById('host-status-text');
-                            if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
-                            if (txt) txt.textContent = 'Bağlantı yenileniyor...';
+                            if (isStaticGithub || this.wsFailCount >= 2) {
+                                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-red-500';
+                                if (txt) txt.textContent = isStaticGithub
+                                    ? 'GitHub Pages canlı sunucuyu desteklemez — Tek Cihaz Modu veya paylaşılan linki kullanın.'
+                                    : 'Sunucuya ulaşılamadı, yeniden deneniyor...';
+                            } else {
+                                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+                                if (txt) txt.textContent = 'Bağlantı yenileniyor...';
+                            }
                         } else if (this.role === 'client') {
                             const badgeEl = document.getElementById('client-conn-badge');
                             if (badgeEl) {
-                                badgeEl.innerHTML = '<i class="fa-solid fa-rotate fa-spin text-amber-800"></i> Bağlantı yenileniyor...';
+                                badgeEl.innerHTML = (isStaticGithub || this.wsFailCount >= 2)
+                                    ? '<i class="fa-solid fa-triangle-exclamation text-red-700"></i> Sunucuya Bağlanılamadı (Paylaşılan linki kullanın)'
+                                    : '<i class="fa-solid fa-rotate fa-spin text-amber-800"></i> Bağlantı yenileniyor...';
                             }
+                        }
+
+                        if (isStaticGithub && this.wsFailCount >= 2) {
+                            return;
                         }
 
                         clearTimeout(this.wsReconnectTimer);
@@ -1398,14 +1473,14 @@
                     return;
                 }
                 this.playSound('click');
-                if (!this.sendWs({ type: 'client:set_name', roomId: this.roomId, teamName: clean })) {
-                    this.showToast('Bağlantı Bekleniyor', 'Sunucuya bağlanılıyor, lütfen tekrar deneyin.', false);
-                    return;
-                }
                 this.clientName = clean;
                 this.editingClientName = false;
                 this.saveClientSession();
                 this.updateClientWaitUI();
+
+                if (!this.sendWs({ type: 'client:set_name', roomId: this.roomId, teamName: clean })) {
+                    this.showToast('Grup Adı Kaydedildi', 'Sunucu bağlantısı tamamlanınca otomatik iletilecek.', true);
+                }
             },
 
             editClientName() {
@@ -1520,27 +1595,38 @@
             updateConnectedCountUI(count = 0, connectedClients = []) {
                 const homeBadge = document.getElementById('host-connected-count');
                 const dashBadge = document.getElementById('dash-connected-count');
+                const modalBadge = document.getElementById('qr-modal-connected-count');
                 if (homeBadge) homeBadge.textContent = `${count} Cihaz Bağlı`;
                 if (dashBadge) dashBadge.textContent = `${count} Cihaz Aktif`;
+                if (modalBadge) modalBadge.textContent = `${count} Cihaz Bağlı`;
+
+                const teamsHtml = Array.isArray(connectedClients) && connectedClients.length > 0
+                    ? connectedClients.map((c, idx) => {
+                        const hasName = Boolean(c.teamName);
+                        const label = hasName ? this.escapeHtml(c.teamName) : `Ekip #${idx + 1} (İsim yazılıyor...)`;
+                        return `<span class="px-2.5 py-1 rounded-full border font-title text-[11px] ${
+                            hasName
+                                ? 'bg-emerald-950/90 border-emerald-500/60 text-emerald-200 font-bold'
+                                : 'bg-stone-800 border-stone-600 text-amber-200/70 italic'
+                        }"><i class="fa-solid ${hasName ? 'fa-users' : 'fa-pen'} mr-1"></i>${label}</span>`;
+                    }).join('')
+                    : '';
 
                 const teamsBox = document.getElementById('host-lobby-teams');
                 const teamsList = document.getElementById('host-lobby-teams-list');
                 if (teamsBox && teamsList) {
-                    if (Array.isArray(connectedClients) && connectedClients.length > 0) {
+                    if (teamsHtml) {
                         teamsBox.classList.remove('hidden');
-                        teamsList.innerHTML = connectedClients.map((c, idx) => {
-                            const hasName = Boolean(c.teamName);
-                            const label = hasName ? this.escapeHtml(c.teamName) : `Ekip #${idx + 1} (İsim yazılıyor...)`;
-                            return `<span class="px-2.5 py-1 rounded-full border font-title text-[11px] ${
-                                hasName
-                                    ? 'bg-emerald-950/90 border-emerald-500/60 text-emerald-200 font-bold'
-                                    : 'bg-stone-800 border-stone-600 text-amber-200/70 italic'
-                            }"><i class="fa-solid ${hasName ? 'fa-users' : 'fa-pen'} mr-1"></i>${label}</span>`;
-                        }).join('');
+                        teamsList.innerHTML = teamsHtml;
                     } else {
                         teamsBox.classList.add('hidden');
                         teamsList.innerHTML = '';
                     }
+                }
+
+                const modalTeamsList = document.getElementById('qr-modal-teams-list');
+                if (modalTeamsList) {
+                    modalTeamsList.innerHTML = teamsHtml || '<span>Henüz bağlanan ekip yok.</span>';
                 }
             },
 
@@ -1727,10 +1813,15 @@
 
             generateQRCode(roomCode) {
                 const qrContainer = document.getElementById('qrcode-box');
-                if (!qrContainer || typeof QRCode === 'undefined') return;
+                if (!qrContainer) return;
+                if (typeof QRCode === 'undefined') {
+                    setTimeout(() => this.generateQRCode(roomCode), 120);
+                    return;
+                }
                 qrContainer.innerHTML = '';
                 const baseUrl = window.location.href.split('#')[0].split('?')[0];
                 const qrTargetUrl = `${baseUrl}?room=${encodeURIComponent(roomCode || this.roomId || 'siyer')}`;
+                this.currentQrUrl = qrTargetUrl;
                 new QRCode(qrContainer, {
                     text: qrTargetUrl,
                     width: 152,
@@ -1739,6 +1830,32 @@
                     colorLight: "#ffffff",
                     correctLevel: QRCode.CorrectLevel.L
                 });
+            },
+
+            openQrModal() {
+                this.playSound('click');
+                const modal = document.getElementById('qr-fullscreen-modal');
+                const modalBox = document.getElementById('qr-modal-box');
+                if (!modal || !modalBox) return;
+                modal.classList.remove('hidden');
+                if (typeof QRCode !== 'undefined' && this.currentQrUrl) {
+                    modalBox.innerHTML = '';
+                    const size = window.innerWidth >= 640 ? 340 : 260;
+                    new QRCode(modalBox, {
+                        text: this.currentQrUrl,
+                        width: size,
+                        height: size,
+                        colorDark: "#000000",
+                        colorLight: "#ffffff",
+                        correctLevel: QRCode.CorrectLevel.L
+                    });
+                }
+            },
+
+            closeQrModal() {
+                this.playSound('click');
+                const modal = document.getElementById('qr-fullscreen-modal');
+                if (modal) modal.classList.add('hidden');
             },
 
             createDefaultState() {
@@ -2804,9 +2921,22 @@
             }
         };
 
-        window.onload = function () {
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                const qrModal = document.getElementById('qr-fullscreen-modal');
+                if (qrModal && !qrModal.classList.contains('hidden')) {
+                    app.closeQrModal();
+                }
+            }
+        });
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function () {
+                app.init();
+            });
+        } else {
             app.init();
-        };
+        }
     </script>
 </body>
 </html>
