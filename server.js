@@ -22,35 +22,67 @@ const server = http.createServer(app);
 const wss = new WebSocketServer({ server, maxPayload: 16 * 1024 });
 
 const GROUP_IDS = ['group1', 'group2', 'group3'];
+const MAX_ACTIVE_CLIENTS = 3;
+const VALID_THEMES = ['emerald', 'navy', 'matte', 'classic'];
+const GROUP_TOPICS = {
+  group1: 'unite1',
+  group2: 'unite2',
+  group3: 'unite3'
+};
+
 const TOPICS_DATA = {
-  mekke: {
-    title: "Mekke'den Bir Hayat",
+  unite1: {
+    title: 'İslam Öncesi Dönem: Hicaz ve Hz. Muhammed',
     tasks: [
-      { correctIndex: 1, keyword: 'MEKKE' },
+      { correctIndex: 2, keyword: 'HİCAZ' },
+      { correctIndex: 3, keyword: 'ÇÖL' },
       { correctIndex: 2, keyword: 'EL-EMİN' },
-      { correctIndex: 2, keyword: 'ADALET' },
+      { correctIndex: 1, keyword: 'İSTİŞARE' },
+      { correctIndex: 0, keyword: 'ERDEM' },
+      { correctIndex: 2, keyword: 'TOPLUM' },
+      { correctIndex: 2, keyword: 'YESRİB' },
+      { correctIndex: 1, keyword: 'ASABİYET' },
       { correctIndex: 2, keyword: 'FERASET' }
     ]
   },
-  vahiy: {
-    title: 'İlk Vahiy ve Mücadele',
+  unite2: {
+    title: "İslam'ın Doğuşu: Mekke Yılları",
     tasks: [
-      { correctIndex: 1, keyword: 'HİRA' },
-      { correctIndex: 0, keyword: 'ERKAM' },
-      { correctIndex: 0, keyword: 'RAHMET' },
-      { correctIndex: 0, keyword: 'SEBAT' }
+      { correctIndex: 0, keyword: 'İKRA' },
+      { correctIndex: 1, keyword: 'DAVET' },
+      { correctIndex: 2, keyword: 'VEFA' },
+      { correctIndex: 2, keyword: 'SABIR' },
+      { correctIndex: 4, keyword: 'HABEŞİSTAN' },
+      { correctIndex: 1, keyword: 'MUALLİM' },
+      { correctIndex: 1, keyword: 'TEVHİT' },
+      { correctIndex: 2, keyword: 'BİAT' },
+      { correctIndex: 1, keyword: 'HİCRET' }
     ]
   },
-  hicret: {
-    title: 'Hicret ve Medine',
+  unite3: {
+    title: "İslam'ın Yayılışı: Medine Yılları",
     tasks: [
-      { correctIndex: 1, keyword: 'MUÂHÂT' },
-      { correctIndex: 1, keyword: 'SUFFE' },
-      { correctIndex: 1, keyword: 'SÖZLEŞME' },
-      { correctIndex: 0, keyword: 'EŞİTLİK' }
+      { correctIndex: 0, keyword: 'SUFFE' },
+      { correctIndex: 1, keyword: 'KARDEŞLİK' },
+      { correctIndex: 1, keyword: 'GAZVE' },
+      { correctIndex: 3, keyword: 'BEDİR' },
+      { correctIndex: 1, keyword: 'HENDEK' },
+      { correctIndex: 2, keyword: 'RIDVAN' },
+      { correctIndex: 2, keyword: 'VESİKA' },
+      { correctIndex: 1, keyword: 'BARIŞ' },
+      { correctIndex: 1, keyword: 'VEDA' }
     ]
   }
 };
+
+const WRONG_PENALTY = 50;
+const CHEST_BONUS = 100;
+
+function getDoorPoints(taskIndex) {
+  if (taskIndex < 3) return 50;
+  if (taskIndex < 6) return 100;
+  return 150;
+}
 
 const rooms = new Map();
 
@@ -64,9 +96,9 @@ function createDefaultGroups() {
       online: false,
       pendingApproval: null,
       progress: {
-        mekke: { completedTasks: 0, chestOpened: false },
-        vahiy: { completedTasks: 0, chestOpened: false },
-        hicret: { completedTasks: 0, chestOpened: false }
+        unite1: { completedTasks: 0, chestOpened: false, results: [] },
+        unite2: { completedTasks: 0, chestOpened: false, results: [] },
+        unite3: { completedTasks: 0, chestOpened: false, results: [] }
       }
     };
   }
@@ -94,12 +126,53 @@ function isValidTopicId(topicId) {
   return typeof topicId === 'string' && Object.prototype.hasOwnProperty.call(TOPICS_DATA, topicId);
 }
 
+function isValidTheme(theme) {
+  return typeof theme === 'string' && VALID_THEMES.includes(theme);
+}
+
 function verifyHostToken(room, providedToken) {
   if (typeof providedToken !== 'string' || !room?.hostToken) return false;
   const a = Buffer.from(room.hostToken, 'utf8');
   const b = Buffer.from(providedToken, 'utf8');
   if (a.length !== b.length) return false;
   return crypto.timingSafeEqual(a, b);
+}
+
+const DEFAULT_GROUP_NAMES = {
+  group1: '1. Grup (Mekke Muhafızları)',
+  group2: '2. Grup (Medine Mücahitleri)',
+  group3: '3. Grup (Suffe Talebeleri)'
+};
+
+function getUnfinishedGroupIds(room) {
+  return GROUP_IDS.filter((id) => {
+    const topicId = GROUP_TOPICS[id];
+    const prog = room.groups[id]?.progress?.[topicId];
+    return (prog?.completedTasks || 0) < 9;
+  });
+}
+
+function getEligibleTurnGroups(room) {
+  const unfinished = getUnfinishedGroupIds(room);
+  const anyOnline = GROUP_IDS.some((id) => room.groups[id]?.online);
+  if (anyOnline) {
+    return unfinished.filter((id) => room.groups[id]?.online);
+  }
+  return [];
+}
+
+function findNextTurnGroupId(room, afterGroupId = null) {
+  const eligible = getEligibleTurnGroups(room);
+  if (eligible.length === 0) return null;
+  if (!afterGroupId) return eligible[0];
+  const startIdx = GROUP_IDS.indexOf(afterGroupId);
+  for (let offset = 1; offset <= GROUP_IDS.length; offset++) {
+    const candidate = GROUP_IDS[(startIdx + offset) % GROUP_IDS.length];
+    if (eligible.includes(candidate)) {
+      return candidate;
+    }
+  }
+  return eligible[0];
 }
 
 function sanitizeRoomState(room) {
@@ -115,6 +188,10 @@ function sanitizeRoomState(room) {
     roomId: room.roomId,
     started: room.started,
     requireApproval: room.requireApproval,
+    theme: room.theme || 'emerald',
+    currentTurnGroupId: room.currentTurnGroupId || null,
+    turnNumber: room.turnNumber || 1,
+    lastTurnEvent: room.lastTurnEvent || null,
     connectedCount: room.clientSockets.size,
     connectedClients,
     groups: room.groups
@@ -210,13 +287,19 @@ wss.on('connection', (ws) => {
           roomId,
           hostToken,
           started: false,
-          requireApproval: true,
+          requireApproval: false,
+          theme: isValidTheme(data.theme) ? data.theme : 'emerald',
+          currentTurnGroupId: null,
+          turnNumber: 1,
+          lastTurnEvent: null,
           groups: createDefaultGroups(),
           hostSockets: new Set(),
           clientSockets: new Map(),
           lastActive: Date.now()
         };
         rooms.set(roomId, room);
+      } else if (isValidTheme(data.theme)) {
+        room.theme = data.theme;
       }
 
       room.lastActive = Date.now();
@@ -251,6 +334,32 @@ wss.on('connection', (ws) => {
         typeof clientId === 'string' && clientId.length > 0 && clientId.length <= 64
           ? clientId
           : crypto.randomBytes(8).toString('hex');
+
+      // Remove stale socket entries if the same clientId is reconnecting
+      for (const [existingWs, existingMeta] of room.clientSockets.entries()) {
+        if (existingWs !== ws && existingMeta.clientId === safeClientId) {
+          existingWs._meta = null;
+          room.clientSockets.delete(existingWs);
+          try {
+            existingWs.close(4001, 'REPLACED');
+          } catch {}
+        }
+      }
+
+      if (room.clientSockets.size >= MAX_ACTIVE_CLIENTS) {
+        sendJson(ws, {
+          type: 'error',
+          code: 'ROOM_FULL',
+          message: 'Oda dolu! Bu odaya en fazla 3 aktif grup/cihaz katılabilir.'
+        });
+        setTimeout(() => {
+          try {
+            ws.close(4003, 'ROOM_FULL');
+          } catch {}
+        }, 150);
+        return;
+      }
+
       const validGroup = isValidGroupId(groupId) ? groupId : null;
       const safeTeamName = sanitizeTeamName(teamName) || null;
 
@@ -268,6 +377,12 @@ wss.on('connection', (ws) => {
         }
       }
       refreshGroupOnlineStatuses(room);
+      if (validGroup && room.started) {
+        const curTurn = room.currentTurnGroupId;
+        if (!curTurn || !room.groups[curTurn]?.online) {
+          room.currentTurnGroupId = findNextTurnGroupId(room, null);
+        }
+      }
 
       broadcastToRoom(room, {
         type: 'room:state',
@@ -298,8 +413,39 @@ wss.on('connection', (ws) => {
 
       if (type === 'host:start') {
         room.started = true;
+        if (!room.currentTurnGroupId || !room.groups[room.currentTurnGroupId]?.online) {
+          room.currentTurnGroupId = findNextTurnGroupId(room, null);
+        }
         broadcastToRoom(room, {
           type: 'game:started',
+          state: sanitizeRoomState(room)
+        });
+        return;
+      }
+
+      if (type === 'host:skip_turn') {
+        const prevTurn = room.currentTurnGroupId;
+        const nextTurn = findNextTurnGroupId(room, prevTurn);
+        if (nextTurn) {
+          room.currentTurnGroupId = nextTurn;
+          room.turnNumber = (room.turnNumber || 1) + 1;
+        }
+        broadcastToRoom(room, {
+          type: 'room:state',
+          state: sanitizeRoomState(room)
+        });
+        return;
+      }
+
+      if (type === 'host:set_turn') {
+        const { groupId } = data;
+        if (!isValidGroupId(groupId)) return;
+        const topicId = GROUP_TOPICS[groupId];
+        if ((room.groups[groupId]?.progress?.[topicId]?.completedTasks || 0) >= 9) return;
+        room.currentTurnGroupId = groupId;
+        room.turnNumber = (room.turnNumber || 1) + 1;
+        broadcastToRoom(room, {
+          type: 'room:state',
           state: sanitizeRoomState(room)
         });
         return;
@@ -362,6 +508,9 @@ wss.on('connection', (ws) => {
 
       if (type === 'host:reset') {
         room.started = false;
+        room.currentTurnGroupId = null;
+        room.turnNumber = 1;
+        room.lastTurnEvent = null;
         room.groups = createDefaultGroups();
         for (const meta of room.clientSockets.values()) {
           meta.groupId = null;
@@ -375,10 +524,83 @@ wss.on('connection', (ws) => {
         return;
       }
 
+      if (type === 'host:kick_client') {
+        const targetClientId = typeof data.clientId === 'string' && data.clientId ? data.clientId : null;
+        const targetGroupId = isValidGroupId(data.groupId) ? data.groupId : null;
+        if (!targetClientId && !targetGroupId) return;
+
+        let kickedAny = false;
+        for (const [targetWs, meta] of Array.from(room.clientSockets.entries())) {
+          const matchesClient = targetClientId && meta.clientId === targetClientId;
+          const matchesGroup = targetGroupId && meta.groupId === targetGroupId;
+          if (!matchesClient && !matchesGroup) continue;
+
+          kickedAny = true;
+          if (meta.groupId && room.groups[meta.groupId]) {
+            room.groups[meta.groupId].claimedBy = null;
+            room.groups[meta.groupId].customName = null;
+            room.groups[meta.groupId].online = false;
+          }
+
+          targetWs._meta = null;
+          room.clientSockets.delete(targetWs);
+          sendJson(targetWs, {
+            type: 'client:kicked',
+            code: 'KICKED',
+            message: 'Ana makine tarafından odadan çıkarıldınız.'
+          });
+          setTimeout(() => {
+            try {
+              targetWs.close(4004, 'KICKED');
+            } catch {}
+          }, 150);
+        }
+
+        if (targetGroupId && room.groups[targetGroupId]) {
+          room.groups[targetGroupId].claimedBy = null;
+          room.groups[targetGroupId].customName = null;
+          room.groups[targetGroupId].online = false;
+          kickedAny = true;
+        }
+
+        if (kickedAny) {
+          refreshGroupOnlineStatuses(room);
+          if (room.started && (!room.currentTurnGroupId || !room.groups[room.currentTurnGroupId]?.online)) {
+            room.currentTurnGroupId = findNextTurnGroupId(room, room.currentTurnGroupId);
+          }
+          broadcastToRoom(room, {
+            type: 'room:state',
+            state: sanitizeRoomState(room)
+          });
+        }
+        return;
+      }
+
+      if (type === 'host:set_theme') {
+        if (!isValidTheme(data.theme)) return;
+        room.theme = data.theme;
+        broadcastToRoom(room, {
+          type: 'room:theme',
+          theme: room.theme,
+          state: sanitizeRoomState(room)
+        });
+        return;
+      }
+
       return;
     }
 
-    // Client actions
+    // Client actions (must be an accepted client in this room)
+    const clientMeta = room.clientSockets.get(ws);
+    if (!clientMeta) {
+      sendJson(ws, {
+        type: 'error',
+        code: 'UNAUTHORIZED',
+        message: 'Bu işlem için odaya aktif katılım gerekiyor.'
+      });
+      return;
+    }
+
     if (type === 'client:set_name') {
       const safeTeamName = sanitizeTeamName(data.teamName);
       if (!safeTeamName) {
@@ -389,12 +611,9 @@ wss.on('connection', (ws) => {
         return;
       }
 
-      const meta = room.clientSockets.get(ws);
-      if (meta) {
-        meta.teamName = safeTeamName;
-        if (meta.groupId && room.groups[meta.groupId]) {
-          room.groups[meta.groupId].customName = safeTeamName;
-        }
+      clientMeta.teamName = safeTeamName;
+      if (clientMeta.groupId && room.groups[clientMeta.groupId]) {
+        room.groups[clientMeta.groupId].customName = safeTeamName;
       }
 
       const state = sanitizeRoomState(room);
@@ -414,19 +633,31 @@ wss.on('connection', (ws) => {
       const { groupId, teamName } = data;
       if (!isValidGroupId(groupId)) return;
 
-      const meta = room.clientSockets.get(ws);
+      const targetGroup = room.groups[groupId];
+      if (targetGroup.online && targetGroup.claimedBy && targetGroup.claimedBy !== clientMeta.clientId) {
+        sendJson(ws, {
+          type: 'error',
+          message: 'Bu mühür başka bir aktif ekip tarafından seçildi.'
+        });
+        return;
+      }
+
       const safeTeamName = sanitizeTeamName(teamName);
-      if (meta) {
-        meta.groupId = groupId;
-        if (safeTeamName) {
-          meta.teamName = safeTeamName;
-        }
-        room.groups[groupId].claimedBy = meta.clientId;
-        if (meta.teamName) {
-          room.groups[groupId].customName = meta.teamName;
-        }
+      clientMeta.groupId = groupId;
+      if (safeTeamName) {
+        clientMeta.teamName = safeTeamName;
+      }
+      targetGroup.claimedBy = clientMeta.clientId;
+      if (clientMeta.teamName) {
+        targetGroup.customName = clientMeta.teamName;
       }
       refreshGroupOnlineStatuses(room);
+      if (room.started) {
+        const curTurn = room.currentTurnGroupId;
+        if (!curTurn || !room.groups[curTurn]?.online) {
+          room.currentTurnGroupId = findNextTurnGroupId(room, null);
+        }
+      }
 
       broadcastToRoom(room, {
         type: 'room:state',
@@ -440,12 +671,13 @@ wss.on('connection', (ws) => {
       if (
         !isValidGroupId(groupId) ||
         !isValidTopicId(topicId) ||
+        GROUP_TOPICS[groupId] !== topicId ||
         !Number.isInteger(taskIndex) ||
         !Number.isInteger(selectedIndex) ||
         taskIndex < 0 ||
-        taskIndex > 3 ||
+        taskIndex > 8 ||
         selectedIndex < 0 ||
-        selectedIndex > 3
+        selectedIndex > 4
       ) {
         return;
       }
@@ -453,6 +685,17 @@ wss.on('connection', (ws) => {
       const group = room.groups[groupId];
       const topicMeta = TOPICS_DATA[topicId];
       const prog = group.progress[topicId];
+
+      // Enforce turn-based lock: only the current turn group may answer
+      if (room.started && room.currentTurnGroupId && room.currentTurnGroupId !== groupId) {
+        sendJson(ws, {
+          type: 'answer:blocked',
+          reason: 'NOT_YOUR_TURN',
+          currentTurnGroupId: room.currentTurnGroupId,
+          state: sanitizeRoomState(room)
+        });
+        return;
+      }
 
       // Prevent bypassing pending approval or double-submitting an already completed door
       if (group.pendingApproval) {
@@ -473,62 +716,82 @@ wss.on('connection', (ws) => {
       }
 
       const task = topicMeta.tasks[taskIndex];
-      if (selectedIndex !== task.correctIndex) {
-        sendJson(ws, {
-          type: 'answer:result',
-          correct: false,
-          topicId,
-          taskIndex
-        });
-        return;
+      const isCorrect = selectedIndex === task.correctIndex;
+      if (!Array.isArray(prog.results)) {
+        prog.results = [];
       }
 
-      const earnedPoints = 100 + taskIndex * 25;
-      group.score += earnedPoints;
+      const deltaPoints = isCorrect ? getDoorPoints(taskIndex) : -WRONG_PENALTY;
+      group.score += deltaPoints;
+      prog.results.push(isCorrect ? 'correct' : 'wrong');
       prog.completedTasks += 1;
 
       const newCompleted = prog.completedTasks;
+      room.lastTurnEvent = {
+        groupId,
+        groupName: group.customName || DEFAULT_GROUP_NAMES[groupId] || groupId,
+        topicId,
+        topicTitle: topicMeta.title,
+        taskIndex,
+        solvedDoor: taskIndex + 1,
+        selectedIndex,
+        correctIndex: task.correctIndex,
+        isCorrect,
+        earnedPoints: deltaPoints,
+        keyword: isCorrect ? task.keyword : null,
+        timestamp: Date.now()
+      };
+
       if (room.requireApproval) {
         group.pendingApproval = {
           topicId,
           topicTitle: topicMeta.title,
           solvedDoor: taskIndex + 1,
-          nextDoor: newCompleted < 4 ? newCompleted + 1 : null,
-          isTopicCompleted: newCompleted >= 4,
-          keyword: task.keyword,
-          earnedPoints,
+          nextDoor: newCompleted < 9 ? newCompleted + 1 : null,
+          isTopicCompleted: newCompleted >= 9,
+          isCorrect,
+          correctIndex: task.correctIndex,
+          keyword: isCorrect ? task.keyword : null,
+          earnedPoints: deltaPoints,
           requestedAt: Date.now()
         };
       }
 
+      // Automatically advance turn to the next active unfinished group
+      room.currentTurnGroupId = findNextTurnGroupId(room, groupId);
+      room.turnNumber = (room.turnNumber || 1) + 1;
+
+      const nextState = sanitizeRoomState(room);
       sendJson(ws, {
         type: 'answer:result',
-        correct: true,
+        correct: isCorrect,
         topicId,
         taskIndex,
-        earnedPoints,
+        correctIndex: task.correctIndex,
+        earnedPoints: deltaPoints,
+        keyword: isCorrect ? task.keyword : null,
         pendingApproval: group.pendingApproval,
-        state: sanitizeRoomState(room)
+        state: nextState
       });
 
       broadcastToRoom(room, {
         type: 'room:state',
-        state: sanitizeRoomState(room)
+        state: nextState
       });
       return;
     }
 
     if (type === 'client:open_chest') {
       const { groupId, topicId } = data;
-      if (!isValidGroupId(groupId) || !isValidTopicId(topicId)) return;
+      if (!isValidGroupId(groupId) || !isValidTopicId(topicId) || GROUP_TOPICS[groupId] !== topicId) return;
 
       const group = room.groups[groupId];
       const prog = group.progress[topicId];
-      if (group.pendingApproval || prog.completedTasks < 4) return;
+      if (group.pendingApproval || prog.completedTasks < 9) return;
 
       if (!prog.chestOpened) {
         prog.chestOpened = true;
-        group.score += 250;
+        group.score += CHEST_BONUS;
         broadcastToRoom(room, {
           type: 'room:state',
           state: sanitizeRoomState(room)
