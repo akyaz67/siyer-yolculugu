@@ -373,6 +373,7 @@
         html[data-theme]:not([data-theme="classic"]) .parchment-card .bg-stone-900\/95,
         html[data-theme]:not([data-theme="classic"]) .parchment-card .bg-stone-900\/90,
         html[data-theme]:not([data-theme="classic"]) #qr-fullscreen-modal > div,
+        html[data-theme]:not([data-theme="classic"]) #host-question-fullscreen-modal > div,
         html[data-theme]:not([data-theme="classic"]) #toast-notification {
             background-color: var(--proj-surface-2);
             border-color: var(--proj-border);
@@ -465,6 +466,9 @@
                     <span class="text-xs text-amber-200 font-semibold">Puan:</span>
                     <span id="nav-score-value" class="font-title text-yellow-300 font-bold text-sm sm:text-base">0</span>
                 </div>
+                <button id="btn-fullscreen-toggle" onclick="app.toggleBrowserFullscreen()" title="Projektör Tam Ekran (F11)" class="w-9 h-9 rounded-lg bg-stone-800 border border-amber-500/60 text-amber-300 hover:bg-stone-700 flex items-center justify-center cursor-pointer">
+                    <i id="fullscreen-icon" class="fa-solid fa-expand text-sm"></i>
+                </button>
                 <button id="btn-sound-toggle" onclick="app.toggleSound()" title="Sesi Aç/Kapat" class="w-9 h-9 rounded-lg bg-stone-800 border border-amber-700/50 text-amber-300 hover:bg-stone-700 flex items-center justify-center cursor-pointer">
                     <i id="sound-icon" class="fa-solid fa-volume-high text-sm"></i>
                 </button>
@@ -476,7 +480,7 @@
     </header>
 
     <!-- ANA İÇERİK ALANI -->
-    <main class="flex-grow flex items-center justify-center p-4 sm:p-6 md:p-8">
+    <main id="main-content-area" class="flex-grow flex items-center justify-center p-4 sm:p-6 md:p-8">
 
         <!-- =========================================================
              1. EKRAN: ANA GİRİŞ EKRANI + QR KOD
@@ -544,9 +548,12 @@
                                 </span>
                             </div>
 
-                            <!-- Odaya Katılan Grup İsimleri -->
-                            <div id="host-lobby-teams" class="hidden bg-black/35 border border-amber-700/40 rounded-xl px-3.5 py-2.5 mb-4 text-xs">
-                                <div class="text-[11px] font-title text-amber-300/80 mb-1.5">Odaya Katılan Ekipler (Maks. 3):</div>
+                            <!-- Odaya Katılan Grup İsimleri (Soldan Sağa Sıralanabilir) -->
+                            <div id="host-lobby-teams" class="hidden bg-black/40 border border-amber-600/50 rounded-xl px-3.5 py-2.5 mb-4 text-xs">
+                                <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] font-title text-amber-300 mb-2">
+                                    <span>Odaya Katılan Ekipler (Maks. 3):</span>
+                                    <span class="text-amber-200/80 font-normal">1. Sol • 2. Orta • 3. Sağ</span>
+                                </div>
                                 <div id="host-lobby-teams-list" class="flex flex-wrap gap-1.5"></div>
                             </div>
 
@@ -670,58 +677,57 @@
         </script>
 
         <!-- =========================================================
-             1.6 EKRAN: ANA BİLGİSAYAR CANLI İZLEME PANELİ
+             1.6 EKRAN: ANA BİLGİSAYAR CANLI İZLEME PANELİ (TEK EKRAN / KAYDIRMASIZ)
              ========================================================= -->
-        <section id="screen-host-dashboard" class="hidden w-full max-w-6xl animate-pop-in">
-            <div class="parchment-card map-pattern rounded-2xl p-6 sm:p-10 border-4 border-amber-700">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b-2 border-amber-800/30 pb-5 mb-5">
+        <section id="screen-host-dashboard" class="hidden w-full max-w-7xl animate-pop-in">
+            <div class="parchment-card map-pattern rounded-2xl p-4 sm:p-5 border-4 border-amber-700">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b-2 border-amber-800/30 pb-3 mb-3">
                     <div>
-                        <div class="inline-flex items-center gap-2 text-red-900 font-title text-xs font-bold uppercase tracking-wider">
+                        <div class="inline-flex items-center gap-1.5 text-red-900 font-title text-[11px] font-bold uppercase tracking-wider">
                             <i class="fa-solid fa-tower-broadcast"></i>
                             <span>Ana Bilgisayar • Canlı Yarışma Kontrol Merkezi</span>
                         </div>
-                        <h2 class="font-decorative text-2xl sm:text-3xl font-black text-stone-900 mt-1">
+                        <h2 class="font-decorative text-xl sm:text-2xl font-black text-stone-900 leading-tight">
                             EKİPLERİN CANLI İLERLEMESİ
                         </h2>
-                        <p class="text-stone-700 text-sm mt-1">
-                            Oyun başladığında sıra kimdeyse o grup sorusunu çözer; cevap verildiğinde sıra otomatik olarak sonraki gruba geçer.
-                        </p>
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-2.5">
-                        <span class="bg-emerald-950 text-emerald-300 border border-emerald-500/50 px-3.5 py-2 rounded-xl font-title text-xs font-bold flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="bg-emerald-950 text-emerald-300 border border-emerald-500/50 px-3 py-1.5 rounded-xl font-title text-xs font-bold flex items-center gap-2">
                             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
                             <span id="dash-connected-count">0 / 3 Cihaz Aktif</span>
                         </span>
-                        <button onclick="app.showScoreboard()" class="btn-gold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer">
+                        <button type="button" onclick="app.toggleBrowserFullscreen()" title="Projektör İçin Tam Ekran Yap" class="px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 border border-amber-400/70 text-amber-200 font-title text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-display"></i>
+                            <span id="dash-fullscreen-label">PROJEKTÖR TAM EKRAN</span>
+                        </button>
+                        <button onclick="app.showScoreboard()" class="btn-gold px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer">
                             <i class="fa-solid fa-trophy"></i>
                             <span>SKOR TABLOSU</span>
                         </button>
-                        <button onclick="app.goHome()" class="btn-burgundy px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer">
+                        <button onclick="app.goHome()" class="btn-burgundy px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer">
                             <i class="fa-solid fa-qrcode"></i>
-                            <span>QR EKRANINA DÖN</span>
+                            <span>QR EKRANI</span>
                         </button>
                     </div>
                 </div>
 
-                <!-- Bağlı Cihazları Yönetme Çubuğu -->
-                <div id="dash-connected-bar" class="hidden bg-stone-900/95 border-2 border-amber-700/60 rounded-2xl px-4 py-3 mb-5">
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                        <span class="font-title text-xs font-bold text-amber-300 uppercase tracking-wider">
-                            <i class="fa-solid fa-users-gear mr-1.5"></i> Odadaki Aktif Cihazlar (Atmak için X'e dokunun)
-                        </span>
-                    </div>
-                    <div id="dash-connected-list" class="flex flex-wrap gap-2"></div>
+                <!-- Bağlı Cihazları Yönetme Çubuğu (Tek Satır Kompakt) -->
+                <div id="dash-connected-bar" class="hidden bg-stone-900/95 border border-amber-700/60 rounded-xl px-3 py-2 mb-3 flex flex-wrap items-center gap-2">
+                    <span class="font-title text-[11px] font-bold text-amber-300 uppercase tracking-wider shrink-0">
+                        <i class="fa-solid fa-users-gear mr-1"></i> Aktif Cihazlar:
+                    </span>
+                    <div id="dash-connected-list" class="flex flex-wrap gap-1.5"></div>
                 </div>
 
-                <!-- Anlık Cevap Geri Bildirim Kartı -->
-                <div id="host-last-turn-banner" class="hidden mb-5"></div>
+                <!-- Anlık Cevap Geri Bildirim Çubuğu (Kompakt) -->
+                <div id="host-last-turn-banner" class="hidden mb-3"></div>
 
-                <!-- Büyük Projektör "Sıra Kimde?" Sahne Paneli -->
-                <div id="host-turn-stage" class="mb-6"></div>
+                <!-- Kompakt "Sıra Kimde?" Sahne Çubuğu -->
+                <div id="host-turn-stage" class="mb-4"></div>
 
                 <!-- 3 Grup Canlı Durum Kartları -->
-                <div id="host-live-groups-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div id="host-live-groups-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <!-- JS ile canlı doldurulur -->
                 </div>
             </div>
@@ -1061,7 +1067,7 @@
 
     </main>
 
-    <footer class="text-center py-4 px-4 text-amber-200/50 text-xs border-t border-amber-900/40 bg-stone-950/60">
+    <footer id="app-footer" class="text-center py-4 px-4 text-amber-200/50 text-xs border-t border-amber-900/40 bg-stone-950/60">
         Geçmişin İzinde – Siyer Yolculuğu • 10. Sınıf Siyer Dersi İnteraktif Eğitim Uygulaması
     </footer>
 
@@ -1143,6 +1149,13 @@
                     <span>KÜÇÜLT / KAPAT</span>
                 </button>
             </div>
+        </div>
+    </div>
+
+    <!-- Akıllı Tahta Tam Ekran Soru Yansıtma Modalı -->
+    <div id="host-question-fullscreen-modal" onclick="if(event.target === this) app.closeHostQuestionModal()" class="fixed inset-0 z-50 hidden bg-black/95 backdrop-blur-md flex items-center justify-center p-2 sm:p-4">
+        <div id="host-question-modal-content" class="bg-stone-900 text-amber-100 border-2 border-amber-400 rounded-3xl w-full max-w-6xl h-[94vh] max-h-[94vh] p-4 sm:p-6 shadow-2xl animate-pop-in flex flex-col justify-between overflow-hidden">
+            <!-- JS ile doldurulur -->
         </div>
     </div>
 
@@ -1590,7 +1603,15 @@
             answerAdvanceTimer: null,
             showingTurnFeedback: false,
             hostShowQuestionOnStage: true,
-            hostShowOptionsOnStage: true,
+            hostShowOptionsOnStage: false,
+            hostQuestionModalOpen: false,
+            hostModalAutoFollow: true,
+            hostModalGroupId: null,
+            hostModalShowOptions: true,
+            hostModalShowHint: false,
+            hostModalFeedbackEvent: null,
+            hostModalAdvanceTimer: null,
+            lastObservedTurnTimestamp: null,
             dismissedTurnTimestamp: null,
             ws: null,
             wsRetryMs: 1000,
@@ -1634,21 +1655,38 @@
                 return Boolean(this.state.activeGroupId && this.roomState.currentTurnGroupId === this.state.activeGroupId);
             },
 
+            getOrderedGroupIds(sourceState = null) {
+                const defaultIds = GROUPS_CONFIG.map(g => g.id);
+                const stateObj = sourceState || this.roomState;
+                const order = stateObj && Array.isArray(stateObj.groupOrder) ? stateObj.groupOrder : null;
+                if (order && order.length === defaultIds.length && defaultIds.every(id => order.includes(id))) {
+                    return [...order];
+                }
+                return defaultIds;
+            },
+
+            getOrderedGroupsConfig(sourceState = null) {
+                const ids = this.getOrderedGroupIds(sourceState);
+                return ids.map(id => GROUPS_CONFIG.find(g => g.id === id)).filter(Boolean);
+            },
+
             getNextTurnGroupIdPeer(afterGroupId = null) {
                 if (!this.peerRoom) return null;
-                const unfinished = GROUPS_CONFIG
-                    .filter(g => (this.peerRoom.groups[g.id]?.progress?.[g.topicId]?.completedTasks || 0) < 9)
-                    .map(g => g.id);
-                const anyOnline = GROUPS_CONFIG.some(g => this.peerRoom.groups[g.id]?.online);
+                const order = this.getOrderedGroupIds(this.peerRoom);
+                const unfinished = order.filter(id => {
+                    const gConf = GROUPS_CONFIG.find(g => g.id === id);
+                    return gConf && (this.peerRoom.groups[id]?.progress?.[gConf.topicId]?.completedTasks || 0) < 9;
+                });
+                const anyOnline = order.some(id => this.peerRoom.groups[id]?.online);
                 const eligible = anyOnline
                     ? unfinished.filter(id => this.peerRoom.groups[id]?.online)
                     : [];
                 if (eligible.length === 0) return null;
                 if (!afterGroupId) return eligible[0];
-                const ids = GROUPS_CONFIG.map(g => g.id);
-                const startIdx = ids.indexOf(afterGroupId);
-                for (let offset = 1; offset <= ids.length; offset++) {
-                    const candidate = ids[(startIdx + offset) % ids.length];
+                const startIdx = order.indexOf(afterGroupId);
+                if (startIdx === -1) return eligible[0];
+                for (let offset = 1; offset <= order.length; offset++) {
+                    const candidate = order[(startIdx + offset) % order.length];
                     if (eligible.includes(candidate)) return candidate;
                 }
                 return eligible[0];
@@ -1875,6 +1913,9 @@
                             started: false,
                             requireApproval: false,
                             theme: this.currentTheme || 'emerald',
+                            groupOrder: GROUPS_CONFIG.map(g => g.id),
+                            groupOrderManuallySet: false,
+                            clientOrder: [],
                             currentTurnGroupId: null,
                             turnNumber: 1,
                             lastTurnEvent: null,
@@ -2024,20 +2065,61 @@
                 }
             },
 
-            buildPeerRoomState() {
-                const connectedClients = [];
+            syncPeerClientOrder() {
+                if (!this.peerRoom) return [];
+                const activeIds = [];
                 for (const meta of this.peerConns.values()) {
-                    connectedClients.push({
+                    if (meta.clientId && !activeIds.includes(meta.clientId)) {
+                        activeIds.push(meta.clientId);
+                    }
+                }
+                const existing = Array.isArray(this.peerRoom.clientOrder) ? this.peerRoom.clientOrder : [];
+                const next = existing.filter(id => activeIds.includes(id));
+                for (const id of activeIds) {
+                    if (!next.includes(id)) next.push(id);
+                }
+                this.peerRoom.clientOrder = next;
+                return next;
+            },
+
+            syncPeerGroupOrderFromClientOrder() {
+                if (!this.peerRoom || this.peerRoom.groupOrderManuallySet) return;
+                const clientOrder = this.syncPeerClientOrder();
+                const currentOrder = this.getOrderedGroupIds(this.peerRoom);
+                const claimedInOrder = [];
+                for (const cid of clientOrder) {
+                    for (const gId of currentOrder) {
+                        if (this.peerRoom.groups[gId]?.claimedBy === cid && !claimedInOrder.includes(gId)) {
+                            claimedInOrder.push(gId);
+                        }
+                    }
+                }
+                const remaining = currentOrder.filter(gId => !claimedInOrder.includes(gId));
+                this.peerRoom.groupOrder = [...claimedInOrder, ...remaining];
+            },
+
+            buildPeerRoomState() {
+                const clientOrder = this.syncPeerClientOrder();
+                const clientMap = new Map();
+                for (const meta of this.peerConns.values()) {
+                    clientMap.set(meta.clientId, {
                         clientId: meta.clientId,
                         teamName: meta.teamName || null,
                         groupId: meta.groupId || null
                     });
+                }
+                const connectedClients = [];
+                for (const cid of clientOrder) {
+                    if (clientMap.has(cid)) {
+                        connectedClients.push(clientMap.get(cid));
+                    }
                 }
                 return {
                     roomId: this.peerRoom.roomId,
                     started: this.peerRoom.started,
                     requireApproval: this.peerRoom.requireApproval,
                     theme: this.peerRoom.theme || 'emerald',
+                    groupOrder: [...this.getOrderedGroupIds(this.peerRoom)],
                     currentTurnGroupId: this.peerRoom.currentTurnGroupId || null,
                     turnNumber: this.peerRoom.turnNumber || 1,
                     lastTurnEvent: this.peerRoom.lastTurnEvent || null,
@@ -2150,6 +2232,8 @@
                     this.peerRoom.currentTurnGroupId = null;
                     this.peerRoom.turnNumber = 1;
                     this.peerRoom.lastTurnEvent = null;
+                    this.peerRoom.groupOrder = GROUPS_CONFIG.map(g => g.id);
+                    this.peerRoom.groupOrderManuallySet = false;
                     this.peerRoom.groups = this.createDefaultState().groups;
                     for (const meta of this.peerConns.values()) {
                         meta.groupId = null;
@@ -2222,6 +2306,48 @@
                         theme: this.peerRoom.theme,
                         state
                     });
+                    return;
+                }
+
+                if (type === 'host:set_group_order') {
+                    const defaultIds = GROUPS_CONFIG.map(g => g.id);
+                    const ord = payload.groupOrder;
+                    if (!Array.isArray(ord) || ord.length !== defaultIds.length || !defaultIds.every(id => ord.includes(id))) return;
+                    this.peerRoom.groupOrder = [...ord];
+                    this.peerRoom.groupOrderManuallySet = true;
+                    if (this.peerRoom.started && !this.peerRoom.lastTurnEvent) {
+                        const firstInOrder = this.getNextTurnGroupIdPeer(null);
+                        if (firstInOrder) this.peerRoom.currentTurnGroupId = firstInOrder;
+                    }
+                    const state = this.buildPeerRoomState();
+                    this.applyRoomState(state);
+                    this.broadcastPeerMessage({ type: 'room:state', state });
+                    return;
+                }
+
+                if (type === 'host:reorder_clients') {
+                    const current = this.syncPeerClientOrder();
+                    let nextOrder = null;
+                    if (Array.isArray(payload.clientOrder) && payload.clientOrder.length === current.length) {
+                        if (current.every(id => payload.clientOrder.includes(id))) nextOrder = [...payload.clientOrder];
+                    } else if (typeof payload.clientId === 'string' && (payload.direction === -1 || payload.direction === 1)) {
+                        const idx = current.indexOf(payload.clientId);
+                        const targetIdx = idx + payload.direction;
+                        if (idx !== -1 && targetIdx >= 0 && targetIdx < current.length) {
+                            nextOrder = [...current];
+                            [nextOrder[idx], nextOrder[targetIdx]] = [nextOrder[targetIdx], nextOrder[idx]];
+                        }
+                    }
+                    if (!nextOrder) return;
+                    this.peerRoom.clientOrder = nextOrder;
+                    this.syncPeerGroupOrderFromClientOrder();
+                    if (this.peerRoom.started && !this.peerRoom.lastTurnEvent) {
+                        const firstInOrder = this.getNextTurnGroupIdPeer(null);
+                        if (firstInOrder) this.peerRoom.currentTurnGroupId = firstInOrder;
+                    }
+                    const state = this.buildPeerRoomState();
+                    this.applyRoomState(state);
+                    this.broadcastPeerMessage({ type: 'room:state', state });
                 }
             },
 
@@ -2268,10 +2394,12 @@
                         this.peerRoom.groups[validGroup].claimedBy = safeClientId;
                         if (safeName) this.peerRoom.groups[validGroup].customName = safeName;
                     }
+                    this.syncPeerClientOrder();
+                    this.syncPeerGroupOrderFromClientOrder();
                     this.refreshPeerGroupOnlineStatuses();
                     if (validGroup && this.peerRoom.started) {
                         const curTurn = this.peerRoom.currentTurnGroupId;
-                        if (!curTurn || !this.peerRoom.groups[curTurn]?.online) {
+                        if (!curTurn || !this.peerRoom.groups[curTurn]?.online || !this.peerRoom.lastTurnEvent) {
                             this.peerRoom.currentTurnGroupId = this.getNextTurnGroupIdPeer(null);
                         }
                     }
@@ -2323,9 +2451,10 @@
                     gData.claimedBy = clientMeta.clientId;
                     if (clientMeta.teamName) gData.customName = clientMeta.teamName;
                     this.refreshPeerGroupOnlineStatuses();
+                    this.syncPeerGroupOrderFromClientOrder();
                     if (this.peerRoom.started) {
                         const curTurn = this.peerRoom.currentTurnGroupId;
-                        if (!curTurn || !this.peerRoom.groups[curTurn]?.online) {
+                        if (!curTurn || !this.peerRoom.groups[curTurn]?.online || !this.peerRoom.lastTurnEvent) {
                             this.peerRoom.currentTurnGroupId = this.getNextTurnGroupIdPeer(null);
                         }
                     }
@@ -2863,6 +2992,42 @@
                 this.updateConnectedCountUI(roomState.connectedCount || 0, roomState.connectedClients || []);
 
                 if (this.role === 'host') {
+                    const ev = roomState.lastTurnEvent || null;
+                    const isNewTurnAnswer = Boolean(ev && ev.timestamp && ev.timestamp !== this.lastObservedTurnTimestamp);
+
+                    if (this.hostQuestionModalOpen && isNewTurnAnswer) {
+                        this.lastObservedTurnTimestamp = ev.timestamp;
+                        if (this.hostModalAutoFollow || this.hostModalGroupId === ev.groupId) {
+                            this.hostModalFeedbackEvent = ev;
+                            this.playSound(ev.isCorrect ? 'success' : 'error');
+                            this.renderHostQuestionModal();
+
+                            clearTimeout(this.hostModalAdvanceTimer);
+                            this.hostModalAdvanceTimer = setTimeout(() => {
+                                this.hostModalFeedbackEvent = null;
+                                if (this.hostModalAutoFollow) {
+                                    this.hostModalGroupId = this.roomState?.currentTurnGroupId || this.hostModalGroupId;
+                                }
+                                this.hostModalShowHint = false;
+                                if (this.hostQuestionModalOpen) {
+                                    this.renderHostQuestionModal();
+                                }
+                            }, 2200);
+                        } else {
+                            this.renderHostQuestionModal();
+                        }
+                    } else {
+                        if (ev && ev.timestamp) {
+                            this.lastObservedTurnTimestamp = ev.timestamp;
+                        }
+                        if (this.hostQuestionModalOpen && !this.hostModalFeedbackEvent) {
+                            if (this.hostModalAutoFollow && roomState.currentTurnGroupId) {
+                                this.hostModalGroupId = roomState.currentTurnGroupId;
+                            }
+                            this.renderHostQuestionModal();
+                        }
+                    }
+
                     this.renderHostDashboard();
                     if (this.currentScreenId === 'screen-scoreboard') {
                         this.renderScoreboard();
@@ -2963,7 +3128,8 @@
                 if (dashBadge) dashBadge.textContent = `${count} / 3 Cihaz Aktif`;
                 if (modalBadge) modalBadge.textContent = `${count} / 3 Cihaz Bağlı`;
 
-                const canKick = this.role === 'host' && !this.singleDeviceMode;
+                const canManage = this.role === 'host' && !this.singleDeviceMode;
+                const slotTags = ['1. Sol', '2. Orta', '3. Sağ'];
                 const teamsHtml = Array.isArray(connectedClients) && connectedClients.length > 0
                     ? connectedClients.map((c, idx) => {
                         const hasName = Boolean(c.teamName);
@@ -2971,14 +3137,21 @@
                         const displayLabel = hasName ? this.escapeHtml(c.teamName) : `Ekip #${idx + 1} (İsim yazılıyor...)`;
                         const safeClientId = this.escapeHtml(c.clientId || '');
                         const safeRawLabel = this.escapeHtml(rawLabel);
-                        const kickBtn = canKick && safeClientId
-                            ? `<button type="button" data-client-id="${safeClientId}" data-client-label="${safeRawLabel}" onclick="app.kickClientFromBtn(this)" title="${safeRawLabel} ekibini odadan at" class="ml-1.5 w-5 h-5 rounded-full bg-red-900/90 hover:bg-red-600 text-red-100 border border-red-400/50 inline-flex items-center justify-center text-[10px] transition cursor-pointer"><i class="fa-solid fa-xmark"></i></button>`
+                        const posBadge = `<span class="px-1.5 py-0.5 rounded bg-yellow-400 text-stone-950 font-title text-[10px] font-black mr-1.5">${slotTags[idx] || `${idx + 1}.`}</span>`;
+                        const moveLeftBtn = canManage && safeClientId && idx > 0
+                            ? `<button type="button" data-client-id="${safeClientId}" onclick="app.reorderClientFromBtn(this, -1)" title="Sola (1. sıraya) taşı" class="ml-1.5 w-5 h-5 rounded-full bg-stone-900/90 hover:bg-amber-500 hover:text-stone-950 text-amber-200 border border-amber-500/50 inline-flex items-center justify-center text-[10px] transition cursor-pointer"><i class="fa-solid fa-chevron-left"></i></button>`
+                            : '';
+                        const moveRightBtn = canManage && safeClientId && idx < connectedClients.length - 1
+                            ? `<button type="button" data-client-id="${safeClientId}" onclick="app.reorderClientFromBtn(this, 1)" title="Sağa (3. sıraya) taşı" class="ml-1 w-5 h-5 rounded-full bg-stone-900/90 hover:bg-amber-500 hover:text-stone-950 text-amber-200 border border-amber-500/50 inline-flex items-center justify-center text-[10px] transition cursor-pointer"><i class="fa-solid fa-chevron-right"></i></button>`
+                            : '';
+                        const kickBtn = canManage && safeClientId
+                            ? `<button type="button" data-client-id="${safeClientId}" data-client-label="${safeRawLabel}" onclick="app.kickClientFromBtn(this)" title="${safeRawLabel} ekibini odadan at" class="ml-1 w-5 h-5 rounded-full bg-red-900/90 hover:bg-red-600 text-red-100 border border-red-400/50 inline-flex items-center justify-center text-[10px] transition cursor-pointer"><i class="fa-solid fa-xmark"></i></button>`
                             : '';
                         return `<span class="inline-flex items-center px-2.5 py-1 rounded-full border font-title text-[11px] ${
                             hasName
-                                ? 'bg-emerald-950/90 border-emerald-500/60 text-emerald-200 font-bold'
-                                : 'bg-stone-800 border-stone-600 text-amber-200/70 italic'
-                        }"><i class="fa-solid ${hasName ? 'fa-users' : 'fa-pen'} mr-1.5"></i><span>${displayLabel}</span>${kickBtn}</span>`;
+                                ? 'bg-emerald-950/90 border-emerald-500/60 text-emerald-100 font-bold'
+                                : 'bg-stone-800 border-stone-600 text-amber-200/80 italic'
+                        }">${posBadge}<span>${displayLabel}</span>${moveLeftBtn}${moveRightBtn}${kickBtn}</span>`;
                     }).join('')
                     : '';
 
@@ -3002,13 +3175,77 @@
                 const dashBar = document.getElementById('dash-connected-bar');
                 const dashList = document.getElementById('dash-connected-list');
                 if (dashBar && dashList) {
-                    if (teamsHtml && canKick) {
+                    if (teamsHtml && canManage) {
                         dashBar.classList.remove('hidden');
                         dashList.innerHTML = teamsHtml;
                     } else {
                         dashBar.classList.add('hidden');
                         dashList.innerHTML = '';
                     }
+                }
+            },
+
+            reorderClientFromBtn(btn, direction) {
+                if (!btn) return;
+                const clientId = btn.getAttribute('data-client-id');
+                if (!clientId) return;
+                this.reorderClient(clientId, direction);
+            },
+
+            reorderClient(clientId, direction) {
+                if (this.role !== 'host' || this.singleDeviceMode) return;
+                this.playSound('click');
+                this.sendWs({
+                    type: 'host:reorder_clients',
+                    roomId: this.roomId,
+                    hostToken: this.hostToken,
+                    clientId,
+                    direction
+                });
+            },
+
+            moveGroupOrder(groupId, direction) {
+                if (this.role !== 'host' || this.singleDeviceMode) return;
+                const currentOrder = this.getOrderedGroupIds();
+                const idx = currentOrder.indexOf(groupId);
+                const targetIdx = idx + direction;
+                if (idx === -1 || targetIdx < 0 || targetIdx >= currentOrder.length) return;
+                const nextOrder = [...currentOrder];
+                [nextOrder[idx], nextOrder[targetIdx]] = [nextOrder[targetIdx], nextOrder[idx]];
+                this.playSound('click');
+                this.sendWs({
+                    type: 'host:set_group_order',
+                    roomId: this.roomId,
+                    hostToken: this.hostToken,
+                    groupOrder: nextOrder
+                });
+                const posLabels = ['1. Sıra (En Sol)', '2. Sıra (Orta)', '3. Sıra (En Sağ)'];
+                this.showToast('Sıra Güncellendi', `${this.getGroupDisplayName(groupId)} → ${posLabels[targetIdx]}`, true);
+            },
+
+            toggleBrowserFullscreen() {
+                this.playSound('click');
+                try {
+                    if (!document.fullscreenElement) {
+                        const docEl = document.documentElement;
+                        if (docEl.requestFullscreen) {
+                            docEl.requestFullscreen().catch(() => {});
+                        }
+                    } else if (document.exitFullscreen) {
+                        document.exitFullscreen().catch(() => {});
+                    }
+                } catch (e) {}
+            },
+
+            updateFullscreenUI() {
+                const isFs = Boolean(document.fullscreenElement);
+                const navIcon = document.getElementById('fullscreen-icon');
+                const dashLabel = document.getElementById('dash-fullscreen-label');
+                if (navIcon) {
+                    navIcon.className = isFs ? 'fa-solid fa-compress text-sm' : 'fa-solid fa-expand text-sm';
+                }
+                if (dashLabel) {
+                    dashLabel.textContent = isFs ? 'TAM EKRANDAN ÇIK' : 'PROJEKTÖR TAM EKRAN';
                 }
             },
 
@@ -3101,6 +3338,9 @@
             hostSkipTurn() {
                 if (this.role !== 'host' || this.singleDeviceMode) return;
                 this.playSound('click');
+                clearTimeout(this.hostModalAdvanceTimer);
+                this.hostModalFeedbackEvent = null;
+                this.hostModalShowHint = false;
                 this.sendWs({
                     type: 'host:skip_turn',
                     roomId: this.roomId,
@@ -3112,6 +3352,12 @@
             hostSetTurn(groupId) {
                 if (this.role !== 'host' || this.singleDeviceMode) return;
                 this.playSound('unlock');
+                clearTimeout(this.hostModalAdvanceTimer);
+                this.hostModalFeedbackEvent = null;
+                this.hostModalShowHint = false;
+                if (this.hostQuestionModalOpen && this.hostModalAutoFollow) {
+                    this.hostModalGroupId = groupId;
+                }
                 this.sendWs({
                     type: 'host:set_turn',
                     roomId: this.roomId,
@@ -3122,16 +3368,339 @@
                 this.showToast('Sıra Verildi', `Soru sırası ${displayName} ekibine verildi.`, true);
             },
 
-            toggleHostStageQuestion() {
+            openHostQuestionModal(groupId = null) {
                 this.playSound('click');
-                this.hostShowQuestionOnStage = !this.hostShowQuestionOnStage;
-                this.renderHostDashboard();
+                clearTimeout(this.hostModalAdvanceTimer);
+                this.hostModalFeedbackEvent = null;
+                this.hostModalShowHint = false;
+                this.lastObservedTurnTimestamp = this.roomState?.lastTurnEvent?.timestamp || null;
+
+                const activeTurnId = this.roomState ? this.roomState.currentTurnGroupId : null;
+                if (groupId) {
+                    this.hostModalGroupId = groupId;
+                    this.hostModalAutoFollow = !activeTurnId || activeTurnId === groupId;
+                } else {
+                    this.hostModalAutoFollow = true;
+                    this.hostModalGroupId = activeTurnId || 'group1';
+                }
+
+                this.hostQuestionModalOpen = true;
+                const modal = document.getElementById('host-question-fullscreen-modal');
+                if (modal) modal.classList.remove('hidden');
+                this.renderHostQuestionModal();
             },
 
-            toggleHostStageOptions() {
+            closeHostQuestionModal() {
                 this.playSound('click');
-                this.hostShowOptionsOnStage = !this.hostShowOptionsOnStage;
-                this.renderHostDashboard();
+                clearTimeout(this.hostModalAdvanceTimer);
+                this.hostQuestionModalOpen = false;
+                this.hostModalFeedbackEvent = null;
+                const modal = document.getElementById('host-question-fullscreen-modal');
+                if (modal) modal.classList.add('hidden');
+            },
+
+            toggleHostModalAutoFollow() {
+                this.playSound('click');
+                this.hostModalAutoFollow = !this.hostModalAutoFollow;
+                if (this.hostModalAutoFollow && this.roomState?.currentTurnGroupId && !this.hostModalFeedbackEvent) {
+                    this.hostModalGroupId = this.roomState.currentTurnGroupId;
+                    this.hostModalShowHint = false;
+                }
+                this.renderHostQuestionModal();
+            },
+
+            jumpHostModalToActiveTurn() {
+                this.playSound('unlock');
+                clearTimeout(this.hostModalAdvanceTimer);
+                this.hostModalFeedbackEvent = null;
+                this.hostModalAutoFollow = true;
+                this.hostModalShowHint = false;
+                if (this.roomState?.currentTurnGroupId) {
+                    this.hostModalGroupId = this.roomState.currentTurnGroupId;
+                }
+                this.renderHostQuestionModal();
+            },
+
+            toggleHostModalOptions() {
+                this.playSound('click');
+                this.hostModalShowOptions = !this.hostModalShowOptions;
+                this.renderHostQuestionModal();
+            },
+
+            toggleHostModalHint() {
+                this.playSound('click');
+                this.hostModalShowHint = !this.hostModalShowHint;
+                this.renderHostQuestionModal();
+            },
+
+            renderHostQuestionModal() {
+                if (!this.hostQuestionModalOpen) return;
+                const container = document.getElementById('host-question-modal-content');
+                if (!container) return;
+
+                const rs = this.roomState;
+                const groupsMap = (rs && rs.groups) || this.state.groups;
+                const activeTurnId = rs ? rs.currentTurnGroupId : null;
+                const started = Boolean(rs && rs.started);
+                const turnNum = (rs && rs.turnNumber) || 1;
+                const letters = ['A', 'B', 'C', 'D', 'E'];
+
+                const fb = this.hostModalFeedbackEvent;
+                let targetGroupId = fb
+                    ? fb.groupId
+                    : (this.hostModalAutoFollow ? (activeTurnId || this.hostModalGroupId || 'group1') : (this.hostModalGroupId || activeTurnId || 'group1'));
+
+                const gConf = GROUPS_CONFIG.find(g => g.id === targetGroupId) || GROUPS_CONFIG[0];
+                const gData = groupsMap[gConf.id] || { score: 0, progress: {} };
+                const topic = GAME_TOPICS.find(t => t.id === gConf.topicId) || GAME_TOPICS[0];
+                const prog = gData.progress?.[gConf.topicId] || { completedTasks: 0, results: [], chestOpened: false };
+                const safeGroupName = this.escapeHtml(this.getGroupDisplayName(gConf.id, groupsMap));
+
+                const onlineGroups = GROUPS_CONFIG.filter(g => groupsMap[g.id]?.online);
+                const allOnlineDone = started && onlineGroups.length > 0 && onlineGroups.every(g => (groupsMap[g.id]?.progress?.[g.topicId]?.completedTasks || 0) >= 9);
+
+                const taskIdx = fb ? fb.taskIndex : (prog.completedTasks || 0);
+                const isGroupDone = !fb && taskIdx >= 9;
+                const task = !isGroupDone ? topic.tasks[taskIdx] : null;
+                const doorPts = task ? this.getDoorPoints(taskIdx) : 0;
+                const isThisGroupTurn = started && activeTurnId === gConf.id && !isGroupDone;
+
+                const orderedConfigs = this.getOrderedGroupsConfig();
+                const slotBadges = ['1. SOL', '2. ORTA', '3. SAĞ'];
+                const footerGroupsHtml = orderedConfigs.map((g, slotIdx) => {
+                    const gd = groupsMap[g.id] || { score: 0, progress: {} };
+                    const p = gd.progress?.[g.topicId] || { completedTasks: 0 };
+                    const dCount = p.completedTasks || 0;
+                    const isTurn = started && activeTurnId === g.id && dCount < 9;
+                    const isViewing = g.id === gConf.id;
+                    const gName = this.escapeHtml(this.getGroupDisplayName(g.id, groupsMap));
+                    const pending = gd.pendingApproval;
+                    return `
+                        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs transition ${
+                            isTurn
+                                ? 'bg-yellow-400/20 border-yellow-400 text-yellow-200'
+                                : isViewing
+                                ? 'bg-black/55 border-amber-400/80 text-amber-100'
+                                : 'bg-black/35 border-amber-800/50 text-amber-100/85'
+                        }">
+                            <button type="button" onclick="app.openHostQuestionModal('${g.id}')" class="flex items-center gap-2 text-left min-w-0 flex-1 cursor-pointer hover:opacity-90">
+                                <span class="px-1.5 py-0.5 rounded bg-black/50 border border-amber-500/40 text-amber-300 font-title text-[10px] font-bold shrink-0">${slotBadges[slotIdx]}</span>
+                                <i class="fa-solid ${g.icon} text-yellow-300 shrink-0"></i>
+                                <span class="font-title font-bold truncate">${gName}</span>
+                                ${isTurn ? '<span class="px-1.5 py-0.5 rounded bg-yellow-400 text-stone-950 font-title text-[10px] font-black shrink-0">SIRA</span>' : ''}
+                            </button>
+                            <div class="flex items-center gap-2 shrink-0 font-title font-bold">
+                                <span class="text-amber-200">${dCount}/9</span>
+                                <span class="text-yellow-300">${gd.score}P</span>
+                                ${pending ? `<button type="button" onclick="app.approveGroup('${g.id}')" class="px-2 py-0.5 rounded bg-emerald-500 hover:bg-emerald-400 text-stone-950 text-[10px] font-black cursor-pointer">ONAY</button>` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                let bodyHtml = '';
+                if (!fb && this.hostModalAutoFollow && allOnlineDone) {
+                    bodyHtml = `
+                        <div class="flex-1 flex flex-col items-center justify-center text-center px-4">
+                            <div class="w-20 h-20 rounded-full wax-seal flex items-center justify-center text-yellow-300 text-3xl mb-4 animate-float">
+                                <i class="fa-solid fa-crown"></i>
+                            </div>
+                            <h3 class="font-decorative text-2xl sm:text-4xl font-black text-yellow-300 mb-2">
+                                TÜM GRUPLAR YARIŞMAYI TAMAMLADI!
+                            </h3>
+                            <p class="text-sm sm:text-base text-amber-100/80 max-w-xl mb-6">
+                                Tüm aktif ekipler kendi ünitelerindeki 9 kapıyı tamamladı. Final sıralamasını tahtaya yansıtabilirsiniz.
+                            </p>
+                            <button type="button" onclick="app.closeHostQuestionModal(); app.showScoreboard();" class="btn-gold px-7 py-3.5 rounded-xl text-sm font-bold inline-flex items-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-trophy"></i>
+                                <span>FİNAL SKOR TABLOSUNU AÇ</span>
+                            </button>
+                        </div>
+                    `;
+                } else if (isGroupDone) {
+                    bodyHtml = `
+                        <div class="flex-1 flex flex-col items-center justify-center text-center px-4">
+                            <div class="w-20 h-20 rounded-full bg-emerald-950 border-2 border-emerald-400 flex items-center justify-center text-emerald-300 text-3xl mb-4">
+                                <i class="fa-solid fa-flag-checkered"></i>
+                            </div>
+                            <h3 class="font-decorative text-2xl sm:text-3xl font-black text-emerald-300 mb-2">
+                                ${safeGroupName} • ÜNİTE TAMAMLANDI (9/9)
+                            </h3>
+                            <p class="text-sm text-amber-100/80 max-w-lg mb-5">
+                                Bu ekip kendi ünitesindeki 9 kapının tamamını yanıtladı (${gData.score} Puan).
+                            </p>
+                            ${activeTurnId && activeTurnId !== gConf.id ? `
+                                <button type="button" onclick="app.jumpHostModalToActiveTurn()" class="btn-gold px-6 py-3 rounded-xl text-sm font-bold inline-flex items-center gap-2 cursor-pointer">
+                                    <i class="fa-solid fa-bolt"></i>
+                                    <span>AKTİF SIRADAKİ GRUBA GEÇ</span>
+                                </button>
+                            ` : ''}
+                        </div>
+                    `;
+                } else if (task) {
+                    const nextTurnAfterAnswer = activeTurnId ? this.getGroupDisplayName(activeTurnId, groupsMap) : null;
+                    const optionsGridHtml = this.hostModalShowOptions ? `
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3 mt-3">
+                            ${task.options.map((opt, idx) => {
+                                let optCls = 'bg-black/40 border-amber-600/45 text-amber-50';
+                                let badgeCls = 'bg-amber-500/20 border-amber-400/50 text-yellow-300';
+                                if (fb) {
+                                    if (idx === fb.correctIndex) {
+                                        optCls = 'bg-emerald-900/90 border-emerald-400 text-emerald-50 ring-2 ring-emerald-400/50';
+                                        badgeCls = 'bg-emerald-400 border-emerald-200 text-emerald-950';
+                                    } else if (idx === fb.selectedIndex && !fb.isCorrect) {
+                                        optCls = 'bg-red-900/90 border-red-400 text-red-50 ring-2 ring-red-400/50';
+                                        badgeCls = 'bg-red-400 border-red-200 text-red-950';
+                                    } else {
+                                        optCls = 'bg-black/25 border-stone-700/50 text-amber-100/45';
+                                        badgeCls = 'bg-stone-800 border-stone-700 text-stone-400';
+                                    }
+                                }
+                                return `
+                                    <div class="rounded-2xl border-2 px-3.5 py-2.5 sm:px-4 sm:py-3 flex items-center gap-3 transition ${optCls} ${idx === 4 ? 'md:col-span-2' : ''}">
+                                        <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border font-title font-black flex items-center justify-center shrink-0 text-sm sm:text-base ${badgeCls}">
+                                            ${letters[idx]}
+                                        </span>
+                                        <span class="text-sm sm:text-base lg:text-lg font-semibold leading-snug">
+                                            ${this.escapeHtml(opt)}
+                                        </span>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    ` : `
+                        <div class="mt-4 py-6 px-4 rounded-2xl border border-dashed border-amber-500/40 bg-black/25 text-center text-amber-200/75 font-title text-sm">
+                            <i class="fa-solid fa-eye-slash mr-2"></i>Şıklar şu an tahtada gizli — görmek için yukarıdaki <strong>Şıkları Göster</strong> düğmesine dokunun.
+                        </div>
+                    `;
+
+                    const feedbackBannerHtml = fb ? `
+                        <div class="mt-3 rounded-2xl p-3 sm:p-4 border-2 flex flex-wrap items-center justify-between gap-2 animate-pop-in ${
+                            fb.isCorrect
+                                ? 'bg-emerald-950/95 border-emerald-400 text-emerald-100'
+                                : 'bg-red-950/95 border-red-400 text-red-100'
+                        }">
+                            <div class="flex items-center gap-3">
+                                <i class="fa-solid ${fb.isCorrect ? 'fa-circle-check text-emerald-300' : 'fa-circle-xmark text-red-300'} text-2xl"></i>
+                                <div>
+                                    <div class="font-title font-black text-sm sm:text-base">
+                                        ${fb.isCorrect
+                                            ? `DOĞRU CEVAP! (+${fb.earnedPoints} Puan${fb.keyword ? ` • Anahtar: ${this.escapeHtml(fb.keyword)}` : ''})`
+                                            : `YANLIŞ CEVAP! (${fb.earnedPoints} Puan • Doğru Şık: ${letters[fb.correctIndex] || '?'})`}
+                                    </div>
+                                    <div class="text-xs opacity-90">
+                                        ${this.hostModalAutoFollow && nextTurnAfterAnswer
+                                            ? `Sıradaki soruya otomatik geçiliyor: ${this.escapeHtml(nextTurnAfterAnswer)}...`
+                                            : 'Sonraki soruya otomatik geçiliyor...'}
+                                    </div>
+                                </div>
+                            </div>
+                            <span class="inline-flex items-center gap-1.5 text-xs font-title font-bold px-3 py-1 rounded-full bg-black/35">
+                                <i class="fa-solid fa-spinner fa-spin"></i> Otomatik Geçiş
+                            </span>
+                        </div>
+                    ` : '';
+
+                    bodyHtml = `
+                        <div class="flex-1 flex flex-col justify-center overflow-y-auto py-2 pr-1">
+                            ${this.hostModalShowHint ? `
+                                <div class="mb-3 bg-amber-950/60 border border-amber-500/50 rounded-2xl px-4 py-2.5 text-xs sm:text-sm text-amber-100 animate-pop-in">
+                                    <span class="font-title font-bold text-yellow-300 mr-1.5"><i class="fa-solid fa-scroll mr-1"></i>${this.escapeHtml(task.infoTitle)}:</span>
+                                    <span class="italic">${this.escapeHtml(task.infoText)}</span>
+                                </div>
+                            ` : ''}
+
+                            <div class="bg-black/45 border border-amber-500/50 rounded-2xl p-4 sm:p-5 shadow-inner">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                    <span class="font-title text-xs font-bold uppercase tracking-wider text-yellow-300">
+                                        <i class="fa-solid fa-book-open mr-1.5"></i>${this.escapeHtml(topic.title)} • ${this.escapeHtml(task.level)}
+                                    </span>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-yellow-300 font-title text-xs font-bold">
+                                        +${doorPts} Puan
+                                    </span>
+                                </div>
+                                <p class="text-lg sm:text-2xl lg:text-[26px] font-bold text-white leading-snug">
+                                    ${this.escapeHtml(task.problem)}
+                                </p>
+                            </div>
+
+                            ${optionsGridHtml}
+                            ${feedbackBannerHtml}
+                        </div>
+                    `;
+                }
+
+                container.innerHTML = `
+                    <!-- Üst Kontrol Çubuğu -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/35 pb-3 shrink-0">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-11 h-11 rounded-xl bg-gradient-to-br ${gConf.colorClass} border-2 border-yellow-400 flex items-center justify-center shrink-0">
+                                <i class="fa-solid ${gConf.icon} text-xl text-yellow-300"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    ${isThisGroupTurn ? `
+                                        <span class="inline-flex items-center gap-1.5 bg-yellow-400 text-stone-950 px-2.5 py-0.5 rounded-full font-title text-[11px] font-black uppercase">
+                                            <span class="w-2 h-2 rounded-full bg-red-700 animate-ping"></span>
+                                            TUR #${turnNum} • ŞİMDİ ÇÖZÜYOR
+                                        </span>
+                                    ` : `
+                                        <span class="inline-flex items-center gap-1 bg-stone-800 border border-amber-500/40 text-amber-200 px-2.5 py-0.5 rounded-full font-title text-[11px] font-bold">
+                                            <i class="fa-solid fa-eye"></i> Önizleme • ${taskIdx < 9 ? `${taskIdx + 1}. Kapı` : 'Tamamlandı'}
+                                        </span>
+                                    `}
+                                    <span class="font-title text-xs font-bold text-yellow-300">${gData.score} Puan</span>
+                                </div>
+                                <h3 class="font-decorative text-lg sm:text-2xl font-black text-amber-200 truncate">
+                                    ${safeGroupName}
+                                </h3>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                            <button type="button" onclick="app.toggleHostModalAutoFollow()" title="Cevap verilince sıradaki grubun sorusuna otomatik geç" class="px-3 py-1.5 rounded-xl border font-title text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition ${
+                                this.hostModalAutoFollow
+                                    ? 'bg-emerald-950/90 border-emerald-400/70 text-emerald-200'
+                                    : 'bg-stone-800 border-amber-500/40 text-amber-200'
+                            }">
+                                <i class="fa-solid ${this.hostModalAutoFollow ? 'fa-arrows-spin' : 'fa-thumbtack'}"></i>
+                                <span>Oto-Geçiş: ${this.hostModalAutoFollow ? 'AÇIK' : 'KAPALI'}</span>
+                            </button>
+                            ${(!this.hostModalAutoFollow && activeTurnId && activeTurnId !== gConf.id) ? `
+                                <button type="button" onclick="app.jumpHostModalToActiveTurn()" class="px-3 py-1.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-stone-950 font-title text-[11px] font-black flex items-center gap-1 cursor-pointer">
+                                    <i class="fa-solid fa-bolt"></i>
+                                    <span>Aktif Sıraya Geç</span>
+                                </button>
+                            ` : ''}
+                            <button type="button" onclick="app.toggleHostModalOptions()" class="px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 border border-amber-500/45 text-amber-200 font-title text-[11px] font-bold cursor-pointer">
+                                <i class="fa-solid ${this.hostModalShowOptions ? 'fa-eye-slash' : 'fa-list-ol'} mr-1"></i>
+                                <span>${this.hostModalShowOptions ? 'Şıkları Gizle' : 'Şıkları Göster'}</span>
+                            </button>
+                            <button type="button" onclick="app.toggleHostModalHint()" class="px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 border border-amber-500/45 text-amber-200 font-title text-[11px] font-bold cursor-pointer">
+                                <i class="fa-solid fa-scroll mr-1"></i>
+                                <span>${this.hostModalShowHint ? 'İpucunu Gizle' : 'İpucu'}</span>
+                            </button>
+                            ${started && activeTurnId ? `
+                                <button type="button" onclick="app.hostSkipTurn()" class="btn-gold px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 cursor-pointer">
+                                    <i class="fa-solid fa-forward-step"></i>
+                                    <span>Sırayı Atlat</span>
+                                </button>
+                            ` : ''}
+                            <button type="button" onclick="app.closeHostQuestionModal()" title="Tam Ekrandan Çık (ESC)" class="px-3 py-1.5 rounded-xl bg-red-950 hover:bg-red-900 border border-red-500/50 text-red-100 font-title text-[11px] font-bold flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-compress"></i>
+                                <span>KAPAT</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Orta Soru ve Şıklar Alanı -->
+                    ${bodyHtml}
+
+                    <!-- Alt 3 Grup Canlı Durum Şeridi -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-3 border-t border-amber-500/30 shrink-0">
+                        ${footerGroupsHtml}
+                    </div>
+                `;
             },
 
             dismissLastTurnBanner() {
@@ -3150,64 +3719,41 @@
                     return;
                 }
 
-                const topic = GAME_TOPICS.find(t => t.id === ev.topicId);
-                const task = topic && topic.tasks ? topic.tasks[ev.taskIndex] : null;
                 const letters = ['A', 'B', 'C', 'D', 'E'];
                 const chosenLetter = Number.isInteger(ev.selectedIndex) ? (letters[ev.selectedIndex] || '?') : '?';
                 const rightLetter = Number.isInteger(ev.correctIndex) ? (letters[ev.correctIndex] || '?') : '?';
-                const rightOptText = (task && task.options && task.options[ev.correctIndex]) ? this.escapeHtml(task.options[ev.correctIndex]) : '';
                 const safeGroupName = this.escapeHtml(this.getGroupDisplayName(ev.groupId) || ev.groupName);
 
                 banner.classList.remove('hidden');
                 banner.innerHTML = `
-                    <div class="rounded-2xl p-4 sm:p-5 border-2 shadow-xl transition ${
+                    <div class="rounded-xl px-3.5 py-2.5 border-2 shadow-lg flex flex-wrap items-center justify-between gap-2 ${
                         ev.isCorrect
                             ? 'bg-emerald-950/95 border-emerald-400 text-emerald-50'
                             : 'bg-red-950/95 border-red-400 text-red-50'
                     }">
-                        <div class="flex flex-wrap items-start justify-between gap-3">
-                            <div class="flex items-start gap-3">
-                                <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 text-xl ${
-                                    ev.isCorrect ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/60' : 'bg-red-500/25 text-red-300 border border-red-400/60'
-                                }">
-                                    <i class="fa-solid ${ev.isCorrect ? 'fa-circle-check' : 'fa-circle-xmark'}"></i>
-                                </div>
-                                <div>
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <span class="font-title font-bold text-sm sm:text-base ${ev.isCorrect ? 'text-emerald-300' : 'text-red-300'}">
-                                            ${safeGroupName} • ${ev.solvedDoor}. Kapı ${ev.isCorrect ? 'Doğru!' : 'Yanlış!'}
-                                        </span>
-                                        <span class="px-2.5 py-0.5 rounded-full font-title text-xs font-bold ${
-                                            ev.isCorrect ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/50' : 'bg-red-500/25 text-red-200 border border-red-400/50'
-                                        }">
-                                            ${ev.isCorrect ? `+${ev.earnedPoints}` : ev.earnedPoints} Puan
-                                        </span>
-                                        ${ev.isCorrect && ev.keyword ? `
-                                            <span class="px-2.5 py-0.5 rounded-full bg-stone-900 text-yellow-300 border border-amber-500/60 font-title text-xs font-bold">
-                                                <i class="fa-solid fa-key mr-1"></i>${this.escapeHtml(ev.keyword)}
-                                            </span>
-                                        ` : `
-                                            <span class="px-2.5 py-0.5 rounded-full bg-stone-900 text-amber-200 border border-amber-500/50 font-title text-xs font-bold">
-                                                Seçilen: ${chosenLetter} • Doğru Şık: ${rightLetter}
-                                            </span>
-                                        `}
-                                    </div>
-                                    ${rightOptText ? `
-                                        <p class="text-xs sm:text-sm mt-1.5 text-white/90">
-                                            <strong>Doğru Cevap (${rightLetter}):</strong> ${rightOptText}
-                                        </p>
-                                    ` : ''}
-                                    ${task ? `
-                                        <p class="text-xs mt-1.5 ${ev.isCorrect ? 'text-emerald-200/85' : 'text-red-200/85'} italic">
-                                            <i class="fa-solid fa-scroll mr-1"></i><strong>${this.escapeHtml(task.infoTitle)}:</strong> ${this.escapeHtml(task.infoText)}
-                                        </p>
-                                    ` : ''}
-                                </div>
-                            </div>
-                            <button type="button" onclick="app.dismissLastTurnBanner()" title="Özeti Kapat" class="w-8 h-8 rounded-lg bg-black/30 hover:bg-black/50 text-white/75 hover:text-white flex items-center justify-center cursor-pointer shrink-0">
-                                <i class="fa-solid fa-xmark"></i>
-                            </button>
+                        <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+                            <i class="fa-solid ${ev.isCorrect ? 'fa-circle-check text-emerald-300' : 'fa-circle-xmark text-red-300'} text-base"></i>
+                            <span class="font-title font-bold ${ev.isCorrect ? 'text-emerald-300' : 'text-red-300'}">
+                                ${safeGroupName} • ${ev.solvedDoor}. Kapı ${ev.isCorrect ? 'Doğru!' : 'Yanlış!'}
+                            </span>
+                            <span class="px-2 py-0.5 rounded-full font-title text-[11px] font-bold ${
+                                ev.isCorrect ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/50' : 'bg-red-500/25 text-red-200 border border-red-400/50'
+                            }">
+                                ${ev.isCorrect ? `+${ev.earnedPoints}` : ev.earnedPoints} Puan
+                            </span>
+                            ${ev.isCorrect && ev.keyword ? `
+                                <span class="px-2 py-0.5 rounded-full bg-stone-900 text-yellow-300 border border-amber-500/60 font-title text-[11px] font-bold">
+                                    <i class="fa-solid fa-key mr-1"></i>${this.escapeHtml(ev.keyword)}
+                                </span>
+                            ` : `
+                                <span class="px-2 py-0.5 rounded-full bg-stone-900 text-amber-200 border border-amber-500/50 font-title text-[11px] font-bold">
+                                    Seçilen: ${chosenLetter} • Doğru: ${rightLetter}
+                                </span>
+                            `}
                         </div>
+                        <button type="button" onclick="app.dismissLastTurnBanner()" title="Özeti Kapat" class="w-7 h-7 rounded-lg bg-black/30 hover:bg-black/50 text-white/75 hover:text-white flex items-center justify-center cursor-pointer shrink-0">
+                            <i class="fa-solid fa-xmark text-xs"></i>
+                        </button>
                     </div>
                 `;
             },
@@ -3233,28 +3779,31 @@
                 if (!turnId) {
                     if (allOnlineDone) {
                         stage.innerHTML = `
-                            <div class="bg-gradient-to-r from-amber-950 via-stone-900 to-amber-950 text-amber-100 border-2 border-yellow-400 rounded-2xl p-6 text-center shadow-2xl">
-                                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-400/20 border border-yellow-400 text-yellow-300 font-title text-xs font-bold uppercase tracking-wider mb-2">
-                                    <i class="fa-solid fa-crown"></i> Yarışma Tamamlandı
+                            <div class="bg-gradient-to-r from-amber-950 via-stone-900 to-amber-950 text-amber-100 border-2 border-yellow-400 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-xl">
+                                <div>
+                                    <div class="font-decorative text-lg sm:text-2xl font-black text-yellow-300">
+                                        <i class="fa-solid fa-crown mr-1.5"></i>TÜM AKTİF GRUPLAR 9 KAPIYI TAMAMLADI!
+                                    </div>
+                                    <p class="text-xs text-amber-100/80">Gruplar Bilgelik Sandıklarını açtıktan sonra final sıralamasını projektöre yansıtabilirsiniz.</p>
                                 </div>
-                                <h3 class="font-decorative text-2xl sm:text-3xl font-black text-yellow-300 mb-2">
-                                    TÜM AKTİF GRUPLAR 9 KAPIYI TAMAMLADI!
-                                </h3>
-                                <p class="text-sm text-amber-100/80 mb-4">Gruplar Bilgelik Sandıklarını açtıktan sonra final sıralamasını projektöre yansıtabilirsiniz.</p>
-                                <button onclick="app.showScoreboard()" class="btn-gold px-6 py-3 rounded-xl text-sm font-bold inline-flex items-center gap-2 cursor-pointer">
+                                <button onclick="app.showScoreboard()" class="btn-gold px-5 py-2.5 rounded-xl text-xs font-bold inline-flex items-center gap-2 cursor-pointer shrink-0">
                                     <i class="fa-solid fa-trophy"></i>
-                                    <span>FİNAL SKOR TABLOSUNU AÇ</span>
+                                    <span>FİNAL SKOR TABLOSU</span>
                                 </button>
                             </div>
                         `;
                     } else {
                         stage.innerHTML = `
-                            <div class="bg-stone-900 text-amber-100 border-2 border-amber-500/70 rounded-2xl p-6 text-center shadow-xl">
-                                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/60 text-yellow-300 font-title text-xs font-bold mb-2">
-                                    <i class="fa-solid fa-spinner fa-spin"></i> İlk Sıra Bekleniyor
+                            <div class="bg-stone-900 text-amber-100 border-2 border-amber-500/70 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-xl">
+                                <div class="flex items-center gap-3">
+                                    <span class="w-9 h-9 rounded-full bg-amber-500/20 border border-amber-400/60 text-yellow-300 flex items-center justify-center shrink-0">
+                                        <i class="fa-solid fa-spinner fa-spin"></i>
+                                    </span>
+                                    <div>
+                                        <h3 class="font-title text-sm sm:text-base font-bold text-amber-200">Ekiplerin Mühürlü Grup Seçmesi Bekleniyor</h3>
+                                        <p class="text-xs text-amber-100/75">Öğrenciler ekip mührünü seçtiğinde ilk soru sırası otomatik başlayacaktır.</p>
+                                    </div>
                                 </div>
-                                <h3 class="font-title text-xl font-bold text-amber-200">Ekiplerin Mühürlü Grup Seçmesi Bekleniyor</h3>
-                                <p class="text-xs sm:text-sm text-amber-100/75 mt-1">Öğrenciler cihazlarından ekip mührünü seçtiği anda ilk soru sırası otomatik olarak başlayacaktır.</p>
                             </div>
                         `;
                     }
@@ -3266,76 +3815,44 @@
                 const topic = GAME_TOPICS.find(t => t.id === gConf.topicId) || GAME_TOPICS[0];
                 const prog = gData?.progress?.[gConf.topicId] || { completedTasks: 0 };
                 const taskIdx = prog.completedTasks || 0;
-                const task = topic.tasks[taskIdx];
                 const doorPts = this.getDoorPoints(taskIdx);
                 const safeTurnName = this.escapeHtml(this.getGroupDisplayName(turnId, groupsMap));
-                const letters = ['A', 'B', 'C', 'D', 'E'];
-
-                const questionBoxHtml = (this.hostShowQuestionOnStage && task) ? `
-                    <div class="mt-4 bg-black/45 border border-amber-500/40 rounded-2xl p-4 sm:p-5 text-left">
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                            <span class="font-title text-xs font-bold uppercase tracking-wider text-yellow-300 flex items-center gap-1.5">
-                                <i class="fa-solid fa-tv"></i> Projektör Soru Ekranı • ${this.escapeHtml(task.level)}
-                            </span>
-                            <button type="button" onclick="app.toggleHostStageOptions()" class="px-3 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 border border-amber-500/50 text-amber-200 font-title text-[11px] font-bold cursor-pointer">
-                                <i class="fa-solid ${this.hostShowOptionsOnStage ? 'fa-eye-slash' : 'fa-list-ol'} mr-1"></i>
-                                ${this.hostShowOptionsOnStage ? 'Şıkları Gizle' : 'Şıkları Tahtada Göster'}
-                            </button>
-                        </div>
-                        <p class="text-base sm:text-xl font-semibold text-white leading-snug">
-                            ${this.escapeHtml(task.problem)}
-                        </p>
-                        ${this.hostShowOptionsOnStage ? `
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3.5">
-                                ${task.options.map((opt, idx) => `
-                                    <div class="bg-stone-900/90 border border-amber-700/40 rounded-xl px-3 py-2 text-xs sm:text-sm text-amber-100 flex items-center gap-2">
-                                        <span class="w-6 h-6 rounded-md bg-amber-500/20 text-yellow-300 font-title font-bold flex items-center justify-center shrink-0 text-xs">${letters[idx]}</span>
-                                        <span>${this.escapeHtml(opt)}</span>
-                                    </div>
-                                `).join('')}
-                            </div>
-                        ` : ''}
-                    </div>
-                ` : '';
 
                 stage.innerHTML = `
-                    <div class="bg-gradient-to-br from-stone-900 via-stone-900 to-amber-950/90 text-amber-100 border-4 border-yellow-400 rounded-2xl p-5 sm:p-6 shadow-2xl">
-                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                            <div class="flex items-center gap-4">
-                                <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br ${gConf.colorClass} border-2 border-yellow-400 flex items-center justify-center shrink-0 shadow-lg">
-                                    <i class="fa-solid ${gConf.icon} text-2xl sm:text-3xl text-yellow-300"></i>
-                                </div>
-                                <div>
-                                    <div class="flex flex-wrap items-center gap-2 mb-1">
-                                        <span class="inline-flex items-center gap-1.5 bg-yellow-400 text-stone-950 px-3 py-0.5 rounded-full font-title text-xs font-black uppercase tracking-wider">
-                                            <span class="w-2 h-2 rounded-full bg-red-700 animate-ping"></span>
-                                            TUR #${turnNum} • ŞİMDİ SIRA
-                                        </span>
-                                        <span class="bg-amber-500/20 border border-amber-400/50 text-amber-200 px-2.5 py-0.5 rounded-full font-title text-xs font-bold">
-                                            ${taskIdx + 1}. Kapı / 9 • +${doorPts} Puan
-                                        </span>
-                                    </div>
-                                    <h3 class="font-decorative text-xl sm:text-3xl font-black text-yellow-300 leading-tight">
-                                        ${safeTurnName}
-                                    </h3>
-                                    <p class="text-xs sm:text-sm text-amber-200/80 mt-0.5">
-                                        <i class="fa-solid fa-book-open mr-1"></i> ${this.escapeHtml(topic.title)}
-                                    </p>
-                                </div>
+                    <div class="bg-gradient-to-br from-stone-900 via-stone-900 to-amber-950/90 text-amber-100 border-2 border-yellow-400 rounded-2xl p-3.5 sm:p-4 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-12 h-12 rounded-xl bg-gradient-to-br ${gConf.colorClass} border-2 border-yellow-400 flex items-center justify-center shrink-0 shadow-lg">
+                                <i class="fa-solid ${gConf.icon} text-xl text-yellow-300"></i>
                             </div>
-
-                            <div class="flex flex-wrap items-center gap-2 shrink-0">
-                                <button type="button" onclick="app.toggleHostStageQuestion()" class="px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border border-amber-500/50 text-amber-200 font-title text-xs font-bold flex items-center gap-1.5 cursor-pointer">
-                                    <i class="fa-solid ${this.hostShowQuestionOnStage ? 'fa-eye-slash' : 'fa-eye'}"></i>
-                                    <span>${this.hostShowQuestionOnStage ? 'Soruyu Gizle' : 'Soruyu Tahtaya Yansıt'}</span>
-                                </button>
-                                <button type="button" onclick="app.hostSkipTurn()" class="btn-gold px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
-                                    <i class="fa-solid fa-forward-step"></i>
-                                    <span>SIRAYI ATLAT</span>
-                                </button>
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+                                    <span class="inline-flex items-center gap-1.5 bg-yellow-400 text-stone-950 px-2.5 py-0.5 rounded-full font-title text-[11px] font-black uppercase tracking-wider">
+                                        <span class="w-2 h-2 rounded-full bg-red-700 animate-ping"></span>
+                                        TUR #${turnNum} • ŞİMDİ SIRA
+                                    </span>
+                                    <span class="bg-amber-500/20 border border-amber-400/50 text-amber-200 px-2 py-0.5 rounded-full font-title text-[11px] font-bold">
+                                        ${taskIdx + 1}. Kapı / 9 • +${doorPts} Puan
+                                    </span>
+                                </div>
+                                <h3 class="font-decorative text-lg sm:text-2xl font-black text-yellow-300 leading-tight truncate">
+                                    ${safeTurnName}
+                                </h3>
+                                <p class="text-xs text-amber-200/80 truncate">
+                                    <i class="fa-solid fa-book-open mr-1"></i> ${this.escapeHtml(topic.title)}
+                                </p>
                             </div>
                         </div>
-                        ${questionBoxHtml}
+
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <button type="button" onclick="app.openHostQuestionModal()" class="px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border border-yellow-400/70 text-yellow-300 font-title text-xs font-bold flex items-center gap-1.5 cursor-pointer transition">
+                                <i class="fa-solid fa-tv"></i>
+                                <span>TAM EKRAN SORU</span>
+                            </button>
+                            <button type="button" onclick="app.hostSkipTurn()" class="btn-gold px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-forward-step"></i>
+                                <span>SIRAYI ATLAT</span>
+                            </button>
+                        </div>
                     </div>
                 `;
             },
@@ -3351,7 +3868,10 @@
                 const currentTurnId = this.roomState ? this.roomState.currentTurnGroupId : null;
                 const started = Boolean(this.roomState && this.roomState.started);
 
-                GROUPS_CONFIG.forEach(g => {
+                const orderedGroups = this.getOrderedGroupsConfig();
+                const positionLabels = ['1. SIRA • EN SOL', '2. SIRA • ORTA', '3. SIRA • EN SAĞ'];
+
+                orderedGroups.forEach((g, slotIdx) => {
                     const gData = (this.roomState && this.roomState.groups && this.roomState.groups[g.id]) || this.state.groups[g.id];
                     const customName = gData.customName ? this.escapeHtml(gData.customName) : null;
                     const assignedTopic = GAME_TOPICS.find(t => t.id === g.topicId) || GAME_TOPICS[0];
@@ -3366,31 +3886,31 @@
                     let statusBadgeHtml = '';
                     if (isCurrentTurn) {
                         statusBadgeHtml = `
-                            <span class="text-xs font-title px-2.5 py-0.5 rounded-full border bg-yellow-400 text-stone-950 border-yellow-200 font-black animate-pulse">
+                            <span class="text-[11px] font-title px-2.5 py-0.5 rounded-full border bg-yellow-400 text-stone-950 border-yellow-200 font-black animate-pulse">
                                 <i class="fa-solid fa-bolt mr-1"></i> ŞU AN ÇÖZÜYOR
                             </span>
                         `;
                     } else if (unitDone >= 9) {
                         statusBadgeHtml = `
-                            <span class="text-xs font-title px-2.5 py-0.5 rounded-full border bg-emerald-950 text-emerald-300 border-emerald-500/60 font-bold">
+                            <span class="text-[11px] font-title px-2.5 py-0.5 rounded-full border bg-emerald-950 text-emerald-200 border-emerald-400/70 font-bold">
                                 <i class="fa-solid fa-flag-checkered mr-1"></i> Tamamlandı
                             </span>
                         `;
                     } else if (pending) {
                         statusBadgeHtml = `
-                            <span class="text-xs font-title px-2.5 py-0.5 rounded-full border bg-amber-500/20 text-yellow-300 border-yellow-400 animate-pulse font-bold">
+                            <span class="text-[11px] font-title px-2.5 py-0.5 rounded-full border bg-amber-500/25 text-yellow-300 border-yellow-400 animate-pulse font-bold">
                                 <i class="fa-solid fa-hourglass-half mr-1"></i> Onay Bekliyor
                             </span>
                         `;
                     } else if (isOnline) {
                         statusBadgeHtml = `
-                            <span class="text-xs font-title px-2.5 py-0.5 rounded-full border bg-stone-800 text-amber-200 border-amber-500/40">
+                            <span class="text-[11px] font-title px-2.5 py-0.5 rounded-full border bg-stone-800 text-amber-100 border-amber-400/50 font-semibold">
                                 <i class="fa-solid fa-hourglass-half mr-1"></i> Sıra Bekliyor
                             </span>
                         `;
                     } else {
                         statusBadgeHtml = `
-                            <span class="text-xs font-title px-2.5 py-0.5 rounded-full border bg-stone-800 text-stone-400 border-stone-600">
+                            <span class="text-[11px] font-title px-2.5 py-0.5 rounded-full border bg-stone-800 text-stone-300 border-stone-500">
                                 <i class="fa-solid fa-clock mr-1"></i> Bağlantı Bekleniyor
                             </span>
                         `;
@@ -3401,96 +3921,140 @@
                         ? (pendingIsWrong ? `${pending.earnedPoints} Puan (Yanlış)` : `+${pending.earnedPoints} Puan (${pending.keyword})`)
                         : '';
                     const pendingActionHtml = pending ? `
-                        <div class="mt-4 ${pendingIsWrong ? 'bg-red-950/70 border-2 border-red-400/80' : 'bg-amber-950/70 border-2 border-yellow-400/80'} rounded-xl p-3 space-y-2.5">
-                            <div class="text-xs text-amber-100">
-                                <div class="font-title font-bold ${pendingIsWrong ? 'text-red-300' : 'text-yellow-300'} mb-0.5">
+                        <div class="mt-2.5 ${pendingIsWrong ? 'bg-red-950/75 border border-red-400/80' : 'bg-amber-950/75 border border-yellow-400/80'} rounded-xl p-2.5 space-y-2">
+                            <div class="text-[11px] text-amber-100">
+                                <div class="font-title font-bold ${pendingIsWrong ? 'text-red-200' : 'text-yellow-300'}">
                                     <i class="fa-solid ${pendingIsWrong ? 'fa-circle-xmark text-red-400' : 'fa-circle-check text-emerald-400'} mr-1"></i>
-                                    ${pending.topicTitle} • ${pending.solvedDoor}. Kapı ${pendingIsWrong ? 'Yanlış Cevaplandı' : 'Doğru Çözüldü'}
-                                </div>
-                                <div class="text-amber-200/80">
-                                    ${pendingPointsText} • ${pending.isTopicCompleted ? 'Hazine Sandığı için onay bekliyor' : `${pending.nextDoor}. Kapı için onay bekliyor`}
+                                    ${pending.solvedDoor}. Kapı • ${pendingPointsText}
                                 </div>
                             </div>
-                            <button onclick="app.approveGroup('${g.id}')" class="btn-gold w-full py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer">
+                            <button onclick="app.approveGroup('${g.id}')" class="btn-gold w-full py-1.5 px-2.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer">
                                 <i class="fa-solid fa-check-double"></i>
-                                <span>${pending.isTopicCompleted ? 'HAZİNE SANDIĞINA ONAY VER' : `${pending.nextDoor}. SORUYA ONAY VER`}</span>
+                                <span>${pending.isTopicCompleted ? 'SANDIK ONAYI VER' : `${pending.nextDoor}. SORUYA ONAY VER`}</span>
                             </button>
                         </div>
-                    ` : `
-                        <div class="mt-4 rounded-xl px-3 py-2 text-[11px] text-center font-title border ${
+                    ` : '';
+
+                    const fullscreenIconBtnHtml = unitDone < 9 ? `
+                        <button type="button" onclick="app.openHostQuestionModal('${g.id}')" title="${unitDone + 1}. Kapı sorusunu tam ekranda aç" class="mt-2 w-full py-2 px-3 rounded-lg flex items-center justify-between gap-2 transition cursor-pointer font-title text-xs font-bold ${
                             isCurrentTurn
-                                ? 'bg-amber-500/15 border-yellow-400/50 text-yellow-300 font-bold'
-                                : 'bg-black/25 border-stone-800 text-amber-200/60'
+                                ? 'bg-yellow-400 hover:bg-yellow-300 text-stone-950 shadow-md'
+                                : 'bg-stone-800 hover:bg-stone-700 text-amber-100 border border-amber-400/50'
                         }">
-                            ${isCurrentTurn
-                                ? `${unitDone + 1}. Kapı sorusunu çözüyor...`
-                                : unitDone >= 9
-                                ? 'Tüm kapılar tamamlandı'
-                                : isOnline
-                                ? 'Sırasını bekliyor...'
-                                : 'Henüz cihaz bağlanmadı'}
+                            <span class="flex items-center gap-1.5 truncate">
+                                <i class="fa-solid fa-tv text-xs shrink-0"></i>
+                                <span class="truncate">${unitDone + 1}. Kapı Sorusunu Tam Ekran Gör</span>
+                            </span>
+                            <i class="fa-solid fa-expand text-xs shrink-0"></i>
+                        </button>
+                    ` : `
+                        <div class="mt-2 w-full py-1.5 px-2.5 rounded-lg bg-emerald-950/70 border border-emerald-400/50 text-emerald-200 font-title text-xs font-bold flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-check-double"></i>
+                            <span>Tüm Sorular Tamamlandı (9/9)</span>
+                        </div>
+                    `;
+
+                    const showSetTurn = started && !isCurrentTurn && unitDone < 9 && isOnline;
+                    const showKick = isOnline || gData.claimedBy;
+                    const bottomActionsHtml = (showSetTurn || showKick) ? `
+                        <div class="mt-2.5 flex items-center gap-2">
+                            ${showSetTurn ? `
+                                <button type="button" onclick="app.hostSetTurn('${g.id}')" class="flex-1 py-1.5 px-2.5 rounded-xl bg-amber-950/90 hover:bg-amber-900 border border-amber-400/60 text-amber-100 font-title text-[11px] font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                    <i class="fa-solid fa-hand-point-right"></i>
+                                    <span>SIRAYI VER</span>
+                                </button>
+                            ` : ''}
+                            ${showKick ? `
+                                <button type="button" data-group-id="${g.id}" data-group-label="${customName || g.name}" onclick="app.kickClient({ groupId: this.getAttribute('data-group-id'), label: this.getAttribute('data-group-label') })" title="Bu cihazı odadan çıkar" class="${showSetTurn ? 'px-3' : 'w-full'} py-1.5 rounded-xl bg-red-950/85 hover:bg-red-900 border border-red-400/50 text-red-100 font-title text-[11px] font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                    <i class="fa-solid fa-user-xmark"></i>
+                                    <span>${showSetTurn ? 'AT' : 'CİHAZI ODADAN AT'}</span>
+                                </button>
+                            ` : ''}
+                        </div>
+                    ` : '';
+
+                    const orderStripHtml = `
+                        <div class="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-amber-500/25">
+                            <span class="font-title text-[11px] font-black tracking-wider px-2.5 py-0.5 rounded-md ${
+                                slotIdx === 0
+                                    ? 'bg-amber-400/20 text-yellow-300 border border-amber-400/50'
+                                    : slotIdx === 2
+                                    ? 'bg-sky-500/15 text-sky-200 border border-sky-400/40'
+                                    : 'bg-black/35 text-amber-200 border border-amber-600/40'
+                            }">
+                                ${positionLabels[slotIdx]}
+                            </span>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="app.moveGroupOrder('${g.id}', -1)" ${slotIdx === 0 ? 'disabled' : ''} title="Sola (1. sıraya doğru) taşı" class="w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition ${
+                                    slotIdx === 0
+                                        ? 'bg-black/20 border-stone-700/50 text-stone-600 cursor-not-allowed'
+                                        : 'bg-stone-800 hover:bg-yellow-400 hover:text-stone-950 border-amber-500/50 text-amber-200 cursor-pointer'
+                                }">
+                                    <i class="fa-solid fa-chevron-left"></i>
+                                </button>
+                                <button type="button" onclick="app.moveGroupOrder('${g.id}', 1)" ${slotIdx === orderedGroups.length - 1 ? 'disabled' : ''} title="Sağa (3. sıraya doğru) taşı" class="w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition ${
+                                    slotIdx === orderedGroups.length - 1
+                                        ? 'bg-black/20 border-stone-700/50 text-stone-600 cursor-not-allowed'
+                                        : 'bg-stone-800 hover:bg-yellow-400 hover:text-stone-950 border-amber-500/50 text-amber-200 cursor-pointer'
+                                }">
+                                    <i class="fa-solid fa-chevron-right"></i>
+                                </button>
+                            </div>
                         </div>
                     `;
 
                     const card = document.createElement('div');
-                    card.className = `bg-stone-900 text-amber-100 rounded-2xl p-5 flex flex-col justify-between shadow-xl transition ${
+                    card.className = `bg-stone-900 text-amber-100 rounded-2xl p-4 flex flex-col justify-between shadow-xl transition ${
                         isCurrentTurn
                             ? 'border-4 border-yellow-400 ring-4 ring-yellow-400/30'
                             : pending
                             ? 'border-2 border-yellow-400 ring-2 ring-yellow-400/30'
-                            : 'border-2 border-amber-500/60'
+                            : 'border-2 border-amber-500/65'
                     }`;
                     card.innerHTML = `
                         <div>
-                            <div class="flex items-center justify-between mb-3">
+                            ${orderStripHtml}
+                            <div class="flex items-center justify-between mb-2.5">
                                 ${statusBadgeHtml}
-                                <span class="font-title font-bold text-yellow-400 text-base">
+                                <span class="font-title font-black text-yellow-300 text-base sm:text-lg">
                                     ${gData.score} Puan
                                 </span>
                             </div>
 
-                            <div class="flex items-center gap-3 mb-4">
-                                <div class="w-12 h-12 rounded-xl bg-gradient-to-br ${g.colorClass} border border-amber-400 flex items-center justify-center shrink-0">
-                                    <i class="fa-solid ${g.icon} text-xl text-yellow-300"></i>
+                            <div class="flex items-center gap-3 mb-3">
+                                <div class="w-11 h-11 rounded-xl bg-gradient-to-br ${g.colorClass} border-2 border-amber-400/80 flex items-center justify-center shrink-0">
+                                    <i class="fa-solid ${g.icon} text-lg text-yellow-300"></i>
                                 </div>
-                                <div>
-                                    <h3 class="font-title text-lg font-bold text-amber-300 leading-tight">${customName || g.name}</h3>
-                                    <p class="text-xs text-amber-200/70">${customName ? `${g.groupLabel} • ` : ''}${stats.correctCount} Doğru • ${stats.wrongCount} Yanlış</p>
+                                <div class="min-w-0">
+                                    <h3 class="font-title text-base sm:text-lg font-bold text-amber-200 leading-tight truncate">${customName || g.name}</h3>
+                                    <p class="text-xs text-amber-100/80 truncate">${customName ? `${g.groupLabel} • ` : ''}${stats.correctCount} Doğru • ${stats.wrongCount} Yanlış</p>
                                 </div>
                             </div>
 
-                            <div class="space-y-2.5 bg-black/40 border border-amber-800/40 rounded-xl p-3.5 text-xs">
+                            <div class="space-y-2 bg-black/45 border border-amber-700/50 rounded-xl p-3 text-xs">
                                 <div>
-                                    <div class="flex justify-between gap-2 mb-1.5">
-                                        <span class="font-semibold text-amber-100">${assignedTopic.title}</span>
-                                        <span class="font-bold text-amber-300 shrink-0">${unitDone}/9</span>
+                                    <div class="flex justify-between gap-2 mb-1">
+                                        <span class="font-semibold text-white leading-snug">${assignedTopic.title}</span>
+                                        <span class="font-bold text-yellow-300 shrink-0">${unitDone}/9</span>
                                     </div>
                                     <div class="w-full h-2 bg-stone-800 rounded-full overflow-hidden">
                                         <div class="h-full bg-amber-400 transition-all duration-500" style="width: ${(unitDone/9)*100}%"></div>
                                     </div>
                                 </div>
-                                <div class="flex items-center justify-between pt-1 border-t border-amber-800/30 text-[11px]">
-                                    <span class="text-amber-200/70">Bilgelik Sandığı:</span>
-                                    <span class="font-title font-bold ${chestOpened ? 'text-emerald-400' : 'text-stone-400'}">
-                                        <i class="fa-solid ${chestOpened ? 'fa-box-open' : 'fa-lock'} mr-1"></i>
-                                        ${chestOpened ? `Açıldı (+${this.CHEST_BONUS})` : 'Bekleniyor'}
-                                    </span>
+                                <div class="pt-1.5 border-t border-amber-800/40">
+                                    <div class="flex items-center justify-between text-xs">
+                                        <span class="text-amber-100/80">Bilgelik Sandığı:</span>
+                                        <span class="font-title font-bold ${chestOpened ? 'text-emerald-300' : 'text-stone-300'}">
+                                            <i class="fa-solid ${chestOpened ? 'fa-box-open' : 'fa-lock'} mr-1"></i>
+                                            ${chestOpened ? `Açıldı (+${this.CHEST_BONUS})` : 'Bekleniyor'}
+                                        </span>
+                                    </div>
+                                    ${fullscreenIconBtnHtml}
                                 </div>
                             </div>
                         </div>
                         ${pendingActionHtml}
-                        ${(started && !isCurrentTurn && unitDone < 9 && isOnline) ? `
-                            <button type="button" onclick="app.hostSetTurn('${g.id}')" class="mt-3 w-full py-2 px-3 rounded-xl bg-amber-950/80 hover:bg-amber-900 border border-amber-500/50 text-amber-200 font-title text-[11px] font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
-                                <i class="fa-solid fa-hand-point-right"></i>
-                                <span>SIRAYI BU GRUBA VER</span>
-                            </button>
-                        ` : ''}
-                        ${(isOnline || gData.claimedBy) ? `
-                            <button type="button" data-group-id="${g.id}" data-group-label="${customName || g.name}" onclick="app.kickClient({ groupId: this.getAttribute('data-group-id'), label: this.getAttribute('data-group-label') })" class="mt-2.5 w-full py-2 px-3 rounded-xl bg-red-950/80 hover:bg-red-900 border border-red-500/40 text-red-200 font-title text-[11px] font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
-                                <i class="fa-solid fa-user-xmark"></i>
-                                <span>BU CİHAZI ODADAN AT</span>
-                            </button>
-                        ` : ''}
+                        ${bottomActionsHtml}
                     `;
                     grid.appendChild(card);
                 });
@@ -3802,11 +4366,42 @@
                     target.classList.remove('hidden');
                 }
 
+                if (screenId !== 'screen-host-dashboard' && this.hostQuestionModalOpen) {
+                    clearTimeout(this.hostModalAdvanceTimer);
+                    this.hostQuestionModalOpen = false;
+                    this.hostModalFeedbackEvent = null;
+                    const qModal = document.getElementById('host-question-fullscreen-modal');
+                    if (qModal) qModal.classList.add('hidden');
+                }
+                const mainArea = document.getElementById('main-content-area');
+                if (mainArea) {
+                    mainArea.className = screenId === 'screen-host-dashboard'
+                        ? 'flex-grow flex items-center justify-center p-2 sm:p-3 lg:p-4'
+                        : 'flex-grow flex items-center justify-center p-4 sm:p-6 md:p-8';
+                }
+
+                const footerEl = document.getElementById('app-footer');
+                if (footerEl) {
+                    if (screenId === 'screen-host-dashboard') {
+                        footerEl.classList.add('hidden');
+                    } else {
+                        footerEl.classList.remove('hidden');
+                    }
+                }
+
                 const navbar = document.getElementById('top-navbar');
                 if (screenId === 'screen-home' || screenId === 'screen-client-wait') {
                     navbar.classList.add('hidden');
                 } else {
                     navbar.classList.remove('hidden');
+                }
+                const fsNavBtn = document.getElementById('btn-fullscreen-toggle');
+                if (fsNavBtn) {
+                    if (this.role === 'host' && !this.singleDeviceMode) {
+                        fsNavBtn.classList.remove('hidden');
+                    } else {
+                        fsNavBtn.classList.add('hidden');
+                    }
                 }
                 this.updateNavbar();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -4943,12 +5538,20 @@
 
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') {
+                const qModal = document.getElementById('host-question-fullscreen-modal');
+                if (qModal && !qModal.classList.contains('hidden')) {
+                    app.closeHostQuestionModal();
+                }
                 const qrModal = document.getElementById('qr-fullscreen-modal');
                 if (qrModal && !qrModal.classList.contains('hidden')) {
                     app.closeQrModal();
                 }
                 app.closeThemeMenu();
             }
+        });
+
+        document.addEventListener('fullscreenchange', function () {
+            app.updateFullscreenUI();
         });
 
         document.addEventListener('click', function (e) {

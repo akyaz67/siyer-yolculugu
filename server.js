@@ -144,8 +144,51 @@ const DEFAULT_GROUP_NAMES = {
   group3: '3. Grup (Suffe Talebeleri)'
 };
 
+function isValidGroupOrder(order) {
+  if (!Array.isArray(order) || order.length !== GROUP_IDS.length) return false;
+  const set = new Set(order);
+  if (set.size !== GROUP_IDS.length) return false;
+  return GROUP_IDS.every((id) => set.has(id));
+}
+
+function getRoomGroupOrder(room) {
+  return isValidGroupOrder(room?.groupOrder) ? room.groupOrder : GROUP_IDS;
+}
+
+function syncClientOrder(room) {
+  const activeIds = [];
+  for (const meta of room.clientSockets.values()) {
+    if (meta.clientId && !activeIds.includes(meta.clientId)) {
+      activeIds.push(meta.clientId);
+    }
+  }
+  const existing = Array.isArray(room.clientOrder) ? room.clientOrder : [];
+  const next = existing.filter((id) => activeIds.includes(id));
+  for (const id of activeIds) {
+    if (!next.includes(id)) next.push(id);
+  }
+  room.clientOrder = next;
+  return next;
+}
+
+function syncGroupOrderFromClientOrder(room) {
+  if (room.groupOrderManuallySet) return;
+  const clientOrder = syncClientOrder(room);
+  const currentOrder = getRoomGroupOrder(room);
+  const claimedInOrder = [];
+  for (const cid of clientOrder) {
+    for (const gId of currentOrder) {
+      if (room.groups[gId]?.claimedBy === cid && !claimedInOrder.includes(gId)) {
+        claimedInOrder.push(gId);
+      }
+    }
+  }
+  const remaining = currentOrder.filter((gId) => !claimedInOrder.includes(gId));
+  room.groupOrder = [...claimedInOrder, ...remaining];
+}
+
 function getUnfinishedGroupIds(room) {
-  return GROUP_IDS.filter((id) => {
+  return getRoomGroupOrder(room).filter((id) => {
     const topicId = GROUP_TOPICS[id];
     const prog = room.groups[id]?.progress?.[topicId];
     return (prog?.completedTasks || 0) < 9;
@@ -154,7 +197,7 @@ function getUnfinishedGroupIds(room) {
 
 function getEligibleTurnGroups(room) {
   const unfinished = getUnfinishedGroupIds(room);
-  const anyOnline = GROUP_IDS.some((id) => room.groups[id]?.online);
+  const anyOnline = getRoomGroupOrder(room).some((id) => room.groups[id]?.online);
   if (anyOnline) {
     return unfinished.filter((id) => room.groups[id]?.online);
   }
@@ -162,12 +205,14 @@ function getEligibleTurnGroups(room) {
 }
 
 function findNextTurnGroupId(room, afterGroupId = null) {
+  const order = getRoomGroupOrder(room);
   const eligible = getEligibleTurnGroups(room);
   if (eligible.length === 0) return null;
   if (!afterGroupId) return eligible[0];
-  const startIdx = GROUP_IDS.indexOf(afterGroupId);
-  for (let offset = 1; offset <= GROUP_IDS.length; offset++) {
-    const candidate = GROUP_IDS[(startIdx + offset) % GROUP_IDS.length];
+  const startIdx = order.indexOf(afterGroupId);
+  if (startIdx === -1) return eligible[0];
+  for (let offset = 1; offset <= order.length; offset++) {
+    const candidate = order[(startIdx + offset) % order.length];
     if (eligible.includes(candidate)) {
       return candidate;
     }
@@ -176,19 +221,27 @@ function findNextTurnGroupId(room, afterGroupId = null) {
 }
 
 function sanitizeRoomState(room) {
-  const connectedClients = [];
+  const clientOrder = syncClientOrder(room);
+  const clientMap = new Map();
   for (const meta of room.clientSockets.values()) {
-    connectedClients.push({
+    clientMap.set(meta.clientId, {
       clientId: meta.clientId,
       teamName: meta.teamName || null,
       groupId: meta.groupId || null
     });
+  }
+  const connectedClients = [];
+  for (const cid of clientOrder) {
+    if (clientMap.has(cid)) {
+      connectedClients.push(clientMap.get(cid));
+    }
   }
   return {
     roomId: room.roomId,
     started: room.started,
     requireApproval: room.requireApproval,
     theme: room.theme || 'emerald',
+    groupOrder: [...getRoomGroupOrder(room)],
     currentTurnGroupId: room.currentTurnGroupId || null,
     turnNumber: room.turnNumber || 1,
     lastTurnEvent: room.lastTurnEvent || null,
@@ -289,6 +342,9 @@ wss.on('connection', (ws) => {
           started: false,
           requireApproval: false,
           theme: isValidTheme(data.theme) ? data.theme : 'emerald',
+          groupOrder: [...GROUP_IDS],
+          groupOrderManuallySet: false,
+          clientOrder: [],
           currentTurnGroupId: null,
           turnNumber: 1,
           lastTurnEvent: null,
@@ -376,10 +432,14 @@ wss.on('connection', (ws) => {
           room.groups[validGroup].customName = safeTeamName;
         }
       }
+      syncClientOrder(room);
+      syncGroupOrderFromClientOrder(room);
       refreshGroupOnlineStatuses(room);
       if (validGroup && room.started) {
         const curTurn = room.currentTurnGroupId;
         if (!curTurn || !room.groups[curTurn]?.online) {
+          room.currentTurnGroupId = findNextTurnGroupId(room, null);
+        } else if (!room.lastTurnEvent) {
           room.currentTurnGroupId = findNextTurnGroupId(room, null);
         }
       }
@@ -511,6 +571,8 @@ wss.on('connection', (ws) => {
         room.currentTurnGroupId = null;
         room.turnNumber = 1;
         room.lastTurnEvent = null;
+        room.groupOrder = [...GROUP_IDS];
+        room.groupOrderManuallySet = false;
         room.groups = createDefaultGroups();
         for (const meta of room.clientSockets.values()) {
           meta.groupId = null;
@@ -587,6 +649,53 @@ wss.on('connection', (ws) => {
         return;
       }
 
+      if (type === 'host:set_group_order') {
+        if (!isValidGroupOrder(data.groupOrder)) return;
+        room.groupOrder = [...data.groupOrder];
+        room.groupOrderManuallySet = true;
+        if (room.started && !room.lastTurnEvent) {
+          const firstInOrder = findNextTurnGroupId(room, null);
+          if (firstInOrder) {
+            room.currentTurnGroupId = firstInOrder;
+          }
+        }
+        broadcastToRoom(room, {
+          type: 'room:state',
+          state: sanitizeRoomState(room)
+        });
+        return;
+      }
+
+      if (type === 'host:reorder_clients') {
+        const current = syncClientOrder(room);
+        let nextOrder = null;
+        if (Array.isArray(data.clientOrder) && data.clientOrder.length === current.length) {
+          const valid = current.every((id) => data.clientOrder.includes(id));
+          if (valid) nextOrder = [...data.clientOrder];
+        } else if (typeof data.clientId === 'string' && (data.direction === -1 || data.direction === 1)) {
+          const idx = current.indexOf(data.clientId);
+          const targetIdx = idx + data.direction;
+          if (idx !== -1 && targetIdx >= 0 && targetIdx < current.length) {
+            nextOrder = [...current];
+            [nextOrder[idx], nextOrder[targetIdx]] = [nextOrder[targetIdx], nextOrder[idx]];
+          }
+        }
+        if (!nextOrder) return;
+        room.clientOrder = nextOrder;
+        syncGroupOrderFromClientOrder(room);
+        if (room.started && !room.lastTurnEvent) {
+          const firstInOrder = findNextTurnGroupId(room, null);
+          if (firstInOrder) {
+            room.currentTurnGroupId = firstInOrder;
+          }
+        }
+        broadcastToRoom(room, {
+          type: 'room:state',
+          state: sanitizeRoomState(room)
+        });
+        return;
+      }
+
       return;
     }
 
@@ -652,9 +761,10 @@ wss.on('connection', (ws) => {
         targetGroup.customName = clientMeta.teamName;
       }
       refreshGroupOnlineStatuses(room);
+      syncGroupOrderFromClientOrder(room);
       if (room.started) {
         const curTurn = room.currentTurnGroupId;
-        if (!curTurn || !room.groups[curTurn]?.online) {
+        if (!curTurn || !room.groups[curTurn]?.online || !room.lastTurnEvent) {
           room.currentTurnGroupId = findNextTurnGroupId(room, null);
         }
       }
