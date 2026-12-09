@@ -680,14 +680,14 @@
              1.6 EKRAN: ANA BİLGİSAYAR CANLI İZLEME PANELİ (TEK EKRAN / KAYDIRMASIZ)
              ========================================================= -->
         <section id="screen-host-dashboard" class="hidden w-full max-w-7xl animate-pop-in">
-            <div class="parchment-card map-pattern rounded-2xl p-4 sm:p-5 border-4 border-amber-700">
-                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b-2 border-amber-800/30 pb-3 mb-3">
+            <div class="parchment-card map-pattern rounded-2xl p-3 sm:p-4 border-4 border-amber-700">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2 border-b-2 border-amber-800/30 pb-2.5 mb-2.5">
                     <div>
                         <div class="inline-flex items-center gap-1.5 text-red-900 font-title text-[11px] font-bold uppercase tracking-wider">
                             <i class="fa-solid fa-tower-broadcast"></i>
                             <span>Ana Bilgisayar • Canlı Yarışma Kontrol Merkezi</span>
                         </div>
-                        <h2 class="font-decorative text-xl sm:text-2xl font-black text-stone-900 leading-tight">
+                        <h2 class="font-decorative text-lg sm:text-2xl font-black text-stone-900 leading-tight">
                             EKİPLERİN CANLI İLERLEMESİ
                         </h2>
                     </div>
@@ -713,7 +713,7 @@
                 </div>
 
                 <!-- Bağlı Cihazları Yönetme Çubuğu (Tek Satır Kompakt) -->
-                <div id="dash-connected-bar" class="hidden bg-stone-900/95 border border-amber-700/60 rounded-xl px-3 py-2 mb-3 flex flex-wrap items-center gap-2">
+                <div id="dash-connected-bar" class="hidden bg-stone-900/95 border border-amber-700/60 rounded-xl px-3 py-1.5 mb-2 flex flex-wrap items-center gap-2">
                     <span class="font-title text-[11px] font-bold text-amber-300 uppercase tracking-wider shrink-0">
                         <i class="fa-solid fa-users-gear mr-1"></i> Aktif Cihazlar:
                     </span>
@@ -721,13 +721,13 @@
                 </div>
 
                 <!-- Anlık Cevap Geri Bildirim Çubuğu (Kompakt) -->
-                <div id="host-last-turn-banner" class="hidden mb-3"></div>
+                <div id="host-last-turn-banner" class="hidden mb-2"></div>
 
                 <!-- Kompakt "Sıra Kimde?" Sahne Çubuğu -->
-                <div id="host-turn-stage" class="mb-4"></div>
+                <div id="host-turn-stage" class="mb-2.5"></div>
 
                 <!-- 3 Grup Canlı Durum Kartları -->
-                <div id="host-live-groups-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div id="host-live-groups-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <!-- JS ile canlı doldurulur -->
                 </div>
             </div>
@@ -3819,10 +3819,10 @@
                 const safeTurnName = this.escapeHtml(this.getGroupDisplayName(turnId, groupsMap));
 
                 stage.innerHTML = `
-                    <div class="bg-gradient-to-br from-stone-900 via-stone-900 to-amber-950/90 text-amber-100 border-2 border-yellow-400 rounded-2xl p-3.5 sm:p-4 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div class="bg-gradient-to-br from-stone-900 via-stone-900 to-amber-950/90 text-amber-100 border-2 border-yellow-400 rounded-2xl p-2.5 sm:p-3 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-12 h-12 rounded-xl bg-gradient-to-br ${gConf.colorClass} border-2 border-yellow-400 flex items-center justify-center shrink-0 shadow-lg">
-                                <i class="fa-solid ${gConf.icon} text-xl text-yellow-300"></i>
+                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${gConf.colorClass} border-2 border-yellow-400 flex items-center justify-center shrink-0 shadow-lg">
+                                <i class="fa-solid ${gConf.icon} text-lg text-yellow-300"></i>
                             </div>
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
@@ -3834,7 +3834,7 @@
                                         ${taskIdx + 1}. Kapı / 9 • +${doorPts} Puan
                                     </span>
                                 </div>
-                                <h3 class="font-decorative text-lg sm:text-2xl font-black text-yellow-300 leading-tight truncate">
+                                <h3 class="font-decorative text-base sm:text-xl font-black text-yellow-300 leading-tight truncate">
                                     ${safeTurnName}
                                 </h3>
                                 <p class="text-xs text-amber-200/80 truncate">
@@ -3936,16 +3936,20 @@
                     ` : '';
 
                     const fullscreenIconBtnHtml = unitDone < 9 ? `
-                        <button type="button" onclick="app.openHostQuestionModal('${g.id}')" title="${unitDone + 1}. Kapı sorusunu tam ekranda aç" class="mt-2 w-full py-2 px-3 rounded-lg flex items-center justify-between gap-2 transition cursor-pointer font-title text-xs font-bold ${
+                        <button type="button" onclick="app.openHostQuestionModal('${g.id}')" title="${unitDone + 1}. Kapı sorusunu tam ekranda aç" class="mt-2 w-full py-2 px-3 rounded-lg flex items-center justify-between gap-2 transition cursor-pointer font-title text-xs font-extrabold ${
                             isCurrentTurn
-                                ? 'bg-yellow-400 hover:bg-yellow-300 text-stone-950 shadow-md'
-                                : 'bg-stone-800 hover:bg-stone-700 text-amber-100 border border-amber-400/50'
+                                ? 'bg-yellow-400 hover:bg-yellow-300 text-stone-950 border-2 border-yellow-200 shadow-lg'
+                                : 'bg-amber-500/20 hover:bg-yellow-400 hover:text-stone-950 text-yellow-200 border border-amber-400/80'
                         }">
-                            <span class="flex items-center gap-1.5 truncate">
-                                <i class="fa-solid fa-tv text-xs shrink-0"></i>
-                                <span class="truncate">${unitDone + 1}. Kapı Sorusunu Tam Ekran Gör</span>
+                            <span class="flex items-center gap-1.5 min-w-0">
+                                <i class="fa-solid fa-expand text-sm shrink-0"></i>
+                                <span class="truncate">Soruyu Tam Ekran Gör</span>
                             </span>
-                            <i class="fa-solid fa-expand text-xs shrink-0"></i>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-black shrink-0 ${
+                                isCurrentTurn
+                                    ? 'bg-stone-950/15 text-stone-950'
+                                    : 'bg-black/45 text-amber-200 border border-amber-500/40'
+                            }">${unitDone + 1}. Kapı</span>
                         </button>
                     ` : `
                         <div class="mt-2 w-full py-1.5 px-2.5 rounded-lg bg-emerald-950/70 border border-emerald-400/50 text-emerald-200 font-title text-xs font-bold flex items-center justify-center gap-1.5">
@@ -3957,7 +3961,7 @@
                     const showSetTurn = started && !isCurrentTurn && unitDone < 9 && isOnline;
                     const showKick = isOnline || gData.claimedBy;
                     const bottomActionsHtml = (showSetTurn || showKick) ? `
-                        <div class="mt-2.5 flex items-center gap-2">
+                        <div class="mt-2 flex items-center gap-2">
                             ${showSetTurn ? `
                                 <button type="button" onclick="app.hostSetTurn('${g.id}')" class="flex-1 py-1.5 px-2.5 rounded-xl bg-amber-950/90 hover:bg-amber-900 border border-amber-400/60 text-amber-100 font-title text-[11px] font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
                                     <i class="fa-solid fa-hand-point-right"></i>
@@ -3974,8 +3978,8 @@
                     ` : '';
 
                     const orderStripHtml = `
-                        <div class="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-amber-500/25">
-                            <span class="font-title text-[11px] font-black tracking-wider px-2.5 py-0.5 rounded-md ${
+                        <div class="flex items-center justify-between gap-2 pb-1.5 mb-2 border-b border-amber-500/25">
+                            <span class="font-title text-[11px] font-black tracking-wider px-2 py-0.5 rounded-md ${
                                 slotIdx === 0
                                     ? 'bg-amber-400/20 text-yellow-300 border border-amber-400/50'
                                     : slotIdx === 2
@@ -3985,14 +3989,14 @@
                                 ${positionLabels[slotIdx]}
                             </span>
                             <div class="flex items-center gap-1">
-                                <button type="button" onclick="app.moveGroupOrder('${g.id}', -1)" ${slotIdx === 0 ? 'disabled' : ''} title="Sola (1. sıraya doğru) taşı" class="w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition ${
+                                <button type="button" onclick="app.moveGroupOrder('${g.id}', -1)" ${slotIdx === 0 ? 'disabled' : ''} title="Sola (1. sıraya doğru) taşı" class="w-6 h-6 rounded-lg border flex items-center justify-center text-xs transition ${
                                     slotIdx === 0
                                         ? 'bg-black/20 border-stone-700/50 text-stone-600 cursor-not-allowed'
                                         : 'bg-stone-800 hover:bg-yellow-400 hover:text-stone-950 border-amber-500/50 text-amber-200 cursor-pointer'
                                 }">
                                     <i class="fa-solid fa-chevron-left"></i>
                                 </button>
-                                <button type="button" onclick="app.moveGroupOrder('${g.id}', 1)" ${slotIdx === orderedGroups.length - 1 ? 'disabled' : ''} title="Sağa (3. sıraya doğru) taşı" class="w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition ${
+                                <button type="button" onclick="app.moveGroupOrder('${g.id}', 1)" ${slotIdx === orderedGroups.length - 1 ? 'disabled' : ''} title="Sağa (3. sıraya doğru) taşı" class="w-6 h-6 rounded-lg border flex items-center justify-center text-xs transition ${
                                     slotIdx === orderedGroups.length - 1
                                         ? 'bg-black/20 border-stone-700/50 text-stone-600 cursor-not-allowed'
                                         : 'bg-stone-800 hover:bg-yellow-400 hover:text-stone-950 border-amber-500/50 text-amber-200 cursor-pointer'
@@ -4004,7 +4008,7 @@
                     `;
 
                     const card = document.createElement('div');
-                    card.className = `bg-stone-900 text-amber-100 rounded-2xl p-4 flex flex-col justify-between shadow-xl transition ${
+                    card.className = `bg-stone-900 text-amber-100 rounded-2xl p-3 flex flex-col justify-between shadow-xl transition ${
                         isCurrentTurn
                             ? 'border-4 border-yellow-400 ring-4 ring-yellow-400/30'
                             : pending
@@ -4014,24 +4018,24 @@
                     card.innerHTML = `
                         <div>
                             ${orderStripHtml}
-                            <div class="flex items-center justify-between mb-2.5">
+                            <div class="flex items-center justify-between mb-2">
                                 ${statusBadgeHtml}
-                                <span class="font-title font-black text-yellow-300 text-base sm:text-lg">
+                                <span class="font-title font-black text-yellow-300 text-base">
                                     ${gData.score} Puan
                                 </span>
                             </div>
 
-                            <div class="flex items-center gap-3 mb-3">
-                                <div class="w-11 h-11 rounded-xl bg-gradient-to-br ${g.colorClass} border-2 border-amber-400/80 flex items-center justify-center shrink-0">
-                                    <i class="fa-solid ${g.icon} text-lg text-yellow-300"></i>
+                            <div class="flex items-center gap-2.5 mb-2">
+                                <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${g.colorClass} border-2 border-amber-400/80 flex items-center justify-center shrink-0">
+                                    <i class="fa-solid ${g.icon} text-base text-yellow-300"></i>
                                 </div>
                                 <div class="min-w-0">
-                                    <h3 class="font-title text-base sm:text-lg font-bold text-amber-200 leading-tight truncate">${customName || g.name}</h3>
+                                    <h3 class="font-title text-base font-bold text-amber-200 leading-tight truncate">${customName || g.name}</h3>
                                     <p class="text-xs text-amber-100/80 truncate">${customName ? `${g.groupLabel} • ` : ''}${stats.correctCount} Doğru • ${stats.wrongCount} Yanlış</p>
                                 </div>
                             </div>
 
-                            <div class="space-y-2 bg-black/45 border border-amber-700/50 rounded-xl p-3 text-xs">
+                            <div class="space-y-1.5 bg-black/45 border border-amber-700/50 rounded-xl p-2.5 text-xs">
                                 <div>
                                     <div class="flex justify-between gap-2 mb-1">
                                         <span class="font-semibold text-white leading-snug">${assignedTopic.title}</span>
