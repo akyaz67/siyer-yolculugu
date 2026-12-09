@@ -245,6 +245,7 @@ function sanitizeRoomState(room) {
   return {
     roomId: room.roomId,
     started: room.started,
+    questionsUnlocked: Boolean(room.questionsUnlocked),
     requireApproval: room.requireApproval,
     theme: room.theme || 'emerald',
     groupOrder: [...getRoomGroupOrder(room)],
@@ -284,6 +285,27 @@ function refreshGroupOnlineStatuses(room) {
     }
     room.groups[gId].online = anyOnline;
   }
+}
+
+function getClaimedGroupsCount(room) {
+  let count = 0;
+  for (const gId of GROUP_IDS) {
+    if (room.groups[gId]?.online || room.groups[gId]?.claimedBy) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+function syncQuestionsUnlock(room, forceUnlock = false) {
+  if (!room.started || room.questionsUnlocked) return false;
+  const claimedCount = getClaimedGroupsCount(room);
+  if (forceUnlock ? claimedCount > 0 : claimedCount >= GROUP_IDS.length) {
+    room.questionsUnlocked = true;
+    room.currentTurnGroupId = findNextTurnGroupId(room, null);
+    return true;
+  }
+  return false;
 }
 
 function isGroupClaimedByOther(room, groupId, clientId = null) {
@@ -410,6 +432,7 @@ wss.on('connection', (ws) => {
           roomId,
           hostToken,
           started: false,
+          questionsUnlocked: false,
           requireApproval: false,
           theme: isValidTheme(data.theme) ? data.theme : 'emerald',
           groupOrder: [...GROUP_IDS],
@@ -508,19 +531,25 @@ wss.on('connection', (ws) => {
       syncClientOrder(room);
       syncGroupOrderFromClientOrder(room);
       refreshGroupOnlineStatuses(room);
-      if (validGroup && room.started) {
+      const justUnlocked = validGroup && room.started ? syncQuestionsUnlock(room, false) : false;
+      if (validGroup && room.started && room.questionsUnlocked) {
         const curTurn = room.currentTurnGroupId;
-        if (!curTurn || !room.groups[curTurn]?.online) {
-          room.currentTurnGroupId = findNextTurnGroupId(room, null);
-        } else if (!room.lastTurnEvent) {
+        if (!curTurn || !room.groups[curTurn]?.online || !room.lastTurnEvent) {
           room.currentTurnGroupId = findNextTurnGroupId(room, null);
         }
       }
 
+      const nextState = sanitizeRoomState(room);
       broadcastToRoom(room, {
         type: 'room:state',
-        state: sanitizeRoomState(room)
+        state: nextState
       });
+      if (justUnlocked) {
+        broadcastToRoom(room, {
+          type: 'questions:unlocked',
+          state: nextState
+        });
+      }
       return;
     }
 
@@ -546,13 +575,35 @@ wss.on('connection', (ws) => {
 
       if (type === 'host:start') {
         room.started = true;
-        if (!room.currentTurnGroupId || !room.groups[room.currentTurnGroupId]?.online) {
-          room.currentTurnGroupId = findNextTurnGroupId(room, null);
+        if (!syncQuestionsUnlock(room, false)) {
+          if (room.questionsUnlocked) {
+            if (!room.currentTurnGroupId || !room.groups[room.currentTurnGroupId]?.online) {
+              room.currentTurnGroupId = findNextTurnGroupId(room, null);
+            }
+          } else {
+            room.currentTurnGroupId = null;
+          }
         }
         broadcastToRoom(room, {
           type: 'game:started',
           state: sanitizeRoomState(room)
         });
+        return;
+      }
+
+      if (type === 'host:unlock_questions') {
+        if (!room.started) room.started = true;
+        if (syncQuestionsUnlock(room, true)) {
+          const nextState = sanitizeRoomState(room);
+          broadcastToRoom(room, {
+            type: 'questions:unlocked',
+            state: nextState
+          });
+          broadcastToRoom(room, {
+            type: 'room:state',
+            state: nextState
+          });
+        }
         return;
       }
 
@@ -641,6 +692,7 @@ wss.on('connection', (ws) => {
 
       if (type === 'host:reset') {
         room.started = false;
+        room.questionsUnlocked = false;
         room.currentTurnGroupId = null;
         room.turnNumber = 1;
         room.lastTurnEvent = null;
@@ -837,7 +889,8 @@ wss.on('connection', (ws) => {
 
       refreshGroupOnlineStatuses(room);
       syncGroupOrderFromClientOrder(room);
-      if (room.started) {
+      const justUnlocked = room.started ? syncQuestionsUnlock(room, false) : false;
+      if (room.started && room.questionsUnlocked) {
         const curTurn = room.currentTurnGroupId;
         if (!curTurn || !room.groups[curTurn]?.online || !room.lastTurnEvent) {
           room.currentTurnGroupId = findNextTurnGroupId(room, null);
@@ -856,6 +909,12 @@ wss.on('connection', (ws) => {
         type: 'room:state',
         state: nextState
       });
+      if (justUnlocked) {
+        broadcastToRoom(room, {
+          type: 'questions:unlocked',
+          state: nextState
+        });
+      }
       return;
     }
 
@@ -878,6 +937,15 @@ wss.on('connection', (ws) => {
       const group = room.groups[groupId];
       const topicMeta = TOPICS_DATA[topicId];
       const prog = group.progress[topicId];
+
+      if (room.started && !room.questionsUnlocked) {
+        sendJson(ws, {
+          type: 'answer:blocked',
+          reason: 'WAITING_FOR_GROUPS',
+          state: sanitizeRoomState(room)
+        });
+        return;
+      }
 
       // Enforce turn-based lock: only the current turn group may answer
       if (room.started && room.currentTurnGroupId && room.currentTurnGroupId !== groupId) {

@@ -1653,6 +1653,7 @@
             isMyTurn() {
                 if (this.singleDeviceMode || this.role !== 'client') return true;
                 if (!this.roomState || !this.roomState.started) return true;
+                if (!this.roomState.questionsUnlocked) return false;
                 return Boolean(this.state.activeGroupId && this.roomState.currentTurnGroupId === this.state.activeGroupId);
             },
 
@@ -1913,6 +1914,7 @@
                         this.peerRoom = {
                             roomId,
                             started: false,
+                            questionsUnlocked: false,
                             requireApproval: false,
                             theme: this.currentTheme || 'emerald',
                             groupOrder: GROUPS_CONFIG.map(g => g.id),
@@ -2067,6 +2069,27 @@
                 }
             },
 
+            getPeerClaimedGroupsCount() {
+                if (!this.peerRoom) return 0;
+                let count = 0;
+                for (const gConf of GROUPS_CONFIG) {
+                    const gData = this.peerRoom.groups[gConf.id];
+                    if (gData?.online || gData?.claimedBy) count += 1;
+                }
+                return count;
+            },
+
+            syncPeerQuestionsUnlock(forceUnlock = false) {
+                if (!this.peerRoom || !this.peerRoom.started || this.peerRoom.questionsUnlocked) return false;
+                const claimedCount = this.getPeerClaimedGroupsCount();
+                if (forceUnlock ? claimedCount > 0 : claimedCount >= GROUPS_CONFIG.length) {
+                    this.peerRoom.questionsUnlocked = true;
+                    this.peerRoom.currentTurnGroupId = this.getNextTurnGroupIdPeer(null);
+                    return true;
+                }
+                return false;
+            },
+
             isPeerGroupClaimedByOther(groupId, clientId = null) {
                 if (!this.peerRoom) return false;
                 const gData = this.peerRoom.groups[groupId];
@@ -2179,6 +2202,7 @@
                 return {
                     roomId: this.peerRoom.roomId,
                     started: this.peerRoom.started,
+                    questionsUnlocked: Boolean(this.peerRoom.questionsUnlocked),
                     requireApproval: this.peerRoom.requireApproval,
                     theme: this.peerRoom.theme || 'emerald',
                     groupOrder: [...this.getOrderedGroupIds(this.peerRoom)],
@@ -2205,12 +2229,29 @@
 
                 if (type === 'host:start') {
                     this.peerRoom.started = true;
-                    if (!this.peerRoom.currentTurnGroupId || !this.peerRoom.groups[this.peerRoom.currentTurnGroupId]?.online) {
-                        this.peerRoom.currentTurnGroupId = this.getNextTurnGroupIdPeer(null);
+                    if (!this.syncPeerQuestionsUnlock(false)) {
+                        if (this.peerRoom.questionsUnlocked) {
+                            if (!this.peerRoom.currentTurnGroupId || !this.peerRoom.groups[this.peerRoom.currentTurnGroupId]?.online) {
+                                this.peerRoom.currentTurnGroupId = this.getNextTurnGroupIdPeer(null);
+                            }
+                        } else {
+                            this.peerRoom.currentTurnGroupId = null;
+                        }
                     }
                     const state = this.buildPeerRoomState();
                     this.applyRoomState(state);
                     this.broadcastPeerMessage({ type: 'game:started', state });
+                    return;
+                }
+
+                if (type === 'host:unlock_questions') {
+                    if (!this.peerRoom.started) this.peerRoom.started = true;
+                    if (this.syncPeerQuestionsUnlock(true)) {
+                        const state = this.buildPeerRoomState();
+                        this.applyRoomState(state);
+                        this.broadcastPeerMessage({ type: 'questions:unlocked', state });
+                        this.broadcastPeerMessage({ type: 'room:state', state });
+                    }
                     return;
                 }
 
@@ -2291,6 +2332,7 @@
 
                 if (type === 'host:reset') {
                     this.peerRoom.started = false;
+                    this.peerRoom.questionsUnlocked = false;
                     this.peerRoom.currentTurnGroupId = null;
                     this.peerRoom.turnNumber = 1;
                     this.peerRoom.lastTurnEvent = null;
@@ -2472,7 +2514,8 @@
                     this.syncPeerClientOrder();
                     this.syncPeerGroupOrderFromClientOrder();
                     this.refreshPeerGroupOnlineStatuses();
-                    if (validGroup && this.peerRoom.started) {
+                    const justUnlocked = validGroup && this.peerRoom.started ? this.syncPeerQuestionsUnlock(false) : false;
+                    if (validGroup && this.peerRoom.started && this.peerRoom.questionsUnlocked) {
                         const curTurn = this.peerRoom.currentTurnGroupId;
                         if (!curTurn || !this.peerRoom.groups[curTurn]?.online || !this.peerRoom.lastTurnEvent) {
                             this.peerRoom.currentTurnGroupId = this.getNextTurnGroupIdPeer(null);
@@ -2481,6 +2524,9 @@
                     const state = this.buildPeerRoomState();
                     this.handleWsMessage({ type: 'room:state', state });
                     this.broadcastPeerMessage({ type: 'room:state', state });
+                    if (justUnlocked) {
+                        this.broadcastPeerMessage({ type: 'questions:unlocked', state });
+                    }
                     return;
                 }
 
@@ -2529,7 +2575,8 @@
 
                     this.refreshPeerGroupOnlineStatuses();
                     this.syncPeerGroupOrderFromClientOrder();
-                    if (this.peerRoom.started) {
+                    const justUnlocked = this.peerRoom.started ? this.syncPeerQuestionsUnlock(false) : false;
+                    if (this.peerRoom.started && this.peerRoom.questionsUnlocked) {
                         const curTurn = this.peerRoom.currentTurnGroupId;
                         if (!curTurn || !this.peerRoom.groups[curTurn]?.online || !this.peerRoom.lastTurnEvent) {
                             this.peerRoom.currentTurnGroupId = this.getNextTurnGroupIdPeer(null);
@@ -2547,6 +2594,9 @@
                         });
                     } catch (e) {}
                     this.broadcastPeerMessage({ type: 'room:state', state });
+                    if (justUnlocked) {
+                        this.broadcastPeerMessage({ type: 'questions:unlocked', state });
+                    }
                     return;
                 }
 
@@ -2567,6 +2617,17 @@
                         selectedIndex < 0 ||
                         selectedIndex > 4
                     ) {
+                        return;
+                    }
+
+                    if (this.peerRoom.started && !this.peerRoom.questionsUnlocked) {
+                        try {
+                            conn.send({
+                                type: 'answer:blocked',
+                                reason: 'WAITING_FOR_GROUPS',
+                                state: this.buildPeerRoomState()
+                            });
+                        } catch (e) {}
                         return;
                     }
 
@@ -2898,9 +2959,28 @@
                     return;
                 }
 
+                if (msg.type === 'questions:unlocked') {
+                    if (msg.state) this.applyRoomState(msg.state);
+                    if (this.role === 'client' && !this.singleDeviceMode) {
+                        this.playSound('unlock');
+                        if (this.isMyTurn()) {
+                            this.showToast('Tüm Gruplar Hazır!', 'Yarışma başladı! İlk soru sırası sizde.', true);
+                        } else {
+                            const turnLabel = this.roomState?.currentTurnGroupId ? this.getGroupDisplayName(this.roomState.currentTurnGroupId) : 'ilk grup';
+                            this.showToast('Tüm Gruplar Hazır!', `Yarışma başladı! İlk sıra ${turnLabel} ekibinde.`, true);
+                        }
+                    }
+                    return;
+                }
+
                 if (msg.type === 'answer:blocked') {
                     if (msg.state) this.applyRoomState(msg.state);
-                    if (msg.reason === 'NOT_YOUR_TURN') {
+                    if (msg.reason === 'WAITING_FOR_GROUPS') {
+                        this.showToast('Diğer Gruplar Bekleniyor', 'Tüm gruplar konu seçimini tamamladığında sorular açılacaktır.', false);
+                        if (this.state.activeTopicId) {
+                            this.openQuestScreen(this.state.activeTopicId);
+                        }
+                    } else if (msg.reason === 'NOT_YOUR_TURN') {
                         const turnLabel = msg.currentTurnGroupId ? this.getGroupDisplayName(msg.currentTurnGroupId) : 'başka bir grup';
                         this.showToast('Sıra Başka Grupta', `Şu an sıra ${turnLabel} ekibinde. Sıranız gelince otomatik açılacaktır.`, false);
                         if (this.state.activeTopicId) {
@@ -3213,6 +3293,7 @@
                     const isNowMyTurn = Boolean(
                         this.state.activeGroupId &&
                         roomState.started &&
+                        roomState.questionsUnlocked &&
                         roomState.currentTurnGroupId === this.state.activeGroupId
                     );
                     const turnJustBecameMine = !wasMyTurn && isNowMyTurn && myCompleted < 9;
@@ -3516,6 +3597,17 @@
                 });
                 const displayName = this.getGroupDisplayName(groupId);
                 this.showToast('Sıra Verildi', `Soru sırası ${displayName} ekibine verildi.`, true);
+            },
+
+            hostUnlockQuestions() {
+                if (this.role !== 'host' || this.singleDeviceMode) return;
+                this.playSound('unlock');
+                this.sendWs({
+                    type: 'host:unlock_questions',
+                    roomId: this.roomId,
+                    hostToken: this.hostToken
+                });
+                this.showToast('Yarışma Başlatıldı!', 'Mevcut gruplar için sorular açıldı.', true);
             },
 
             openHostQuestionModal(groupId = null) {
@@ -3926,10 +4018,57 @@
                 const onlineGroups = GROUPS_CONFIG.filter(g => groupsMap[g.id]?.online);
                 const allOnlineDone = onlineGroups.length > 0 && onlineGroups.every(g => (groupsMap[g.id]?.progress?.[g.topicId]?.completedTasks || 0) >= 9);
 
+                const orderedGroups = this.getOrderedGroupsConfig();
+                const claimedCount = orderedGroups.filter(g => groupsMap[g.id]?.online || groupsMap[g.id]?.claimedBy).length;
+                const questionsUnlocked = Boolean(rs && rs.questionsUnlocked);
+
+                if (!questionsUnlocked) {
+                    const slotBadges = ['1. SOL', '2. ORTA', '3. SAĞ'];
+                    const readinessPills = orderedGroups.map((g, idx) => {
+                        const gd = groupsMap[g.id];
+                        const isReady = Boolean(gd && (gd.online || gd.claimedBy));
+                        const label = isReady ? this.escapeHtml(this.getGroupDisplayName(g.id, groupsMap)) : 'Seçim Bekleniyor';
+                        return `
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-title font-bold ${
+                                isReady
+                                    ? 'bg-emerald-950/90 border-emerald-400/70 text-emerald-200'
+                                    : 'bg-black/40 border-amber-600/40 text-amber-200/70'
+                            }">
+                                <i class="fa-solid ${isReady ? 'fa-circle-check text-emerald-400' : 'fa-hourglass-half text-amber-400'}"></i>
+                                <span>${slotBadges[idx]}: ${label}</span>
+                            </span>
+                        `;
+                    }).join('');
+
+                    stage.innerHTML = `
+                        <div class="bg-stone-900 text-amber-100 border-2 border-yellow-400/80 rounded-2xl p-3 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                            <div class="space-y-1.5 min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="inline-flex items-center gap-1.5 bg-amber-500/20 border border-amber-400/60 text-yellow-300 px-2.5 py-0.5 rounded-full font-title text-[11px] font-bold">
+                                        <i class="fa-solid fa-spinner fa-spin"></i>
+                                        <span>${claimedCount} / ${orderedGroups.length} GRUP HAZIR</span>
+                                    </span>
+                                    <h3 class="font-title text-sm sm:text-base font-bold text-amber-100">
+                                        Tüm Grupların Konu Seçmesi Bekleniyor
+                                    </h3>
+                                </div>
+                                <div class="flex flex-wrap gap-1.5">${readinessPills}</div>
+                            </div>
+                            ${claimedCount > 0 ? `
+                                <button type="button" onclick="app.hostUnlockQuestions()" class="btn-gold px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0">
+                                    <i class="fa-solid fa-play"></i>
+                                    <span>MEVCUT GRUPLARLA BAŞLAT (${claimedCount}/${orderedGroups.length})</span>
+                                </button>
+                            ` : ''}
+                        </div>
+                    `;
+                    return;
+                }
+
                 if (!turnId) {
                     if (allOnlineDone) {
                         stage.innerHTML = `
-                            <div class="bg-gradient-to-r from-amber-950 via-stone-900 to-amber-950 text-amber-100 border-2 border-yellow-400 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-xl">
+                            <div class="bg-gradient-to-r from-amber-950 via-stone-900 to-amber-950 text-amber-100 border-2 border-yellow-400 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 shadow-xl">
                                 <div>
                                     <div class="font-decorative text-lg sm:text-2xl font-black text-yellow-300">
                                         <i class="fa-solid fa-crown mr-1.5"></i>TÜM AKTİF GRUPLAR 9 KAPIYI TAMAMLADI!
@@ -3944,7 +4083,7 @@
                         `;
                     } else {
                         stage.innerHTML = `
-                            <div class="bg-stone-900 text-amber-100 border-2 border-amber-500/70 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-xl">
+                            <div class="bg-stone-900 text-amber-100 border-2 border-amber-500/70 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 shadow-xl">
                                 <div class="flex items-center gap-3">
                                     <span class="w-9 h-9 rounded-full bg-amber-500/20 border border-amber-400/60 text-yellow-300 flex items-center justify-center shrink-0">
                                         <i class="fa-solid fa-spinner fa-spin"></i>
@@ -4852,10 +4991,16 @@
                 if (turnBanner) {
                     const totalDoorsDoneCheck = gData.progress?.[gConf.topicId]?.completedTasks || 0;
                     if (!this.singleDeviceMode && this.role === 'client' && totalDoorsDoneCheck < 9 && !this.isMyTurn()) {
-                        const turnId = this.roomState ? this.roomState.currentTurnGroupId : null;
-                        const activeTurnName = turnId ? this.escapeHtml(this.getGroupDisplayName(turnId)) : 'diğer grup';
-                        if (turnTitle) turnTitle.textContent = turnId ? `Şu An Sıra: ${activeTurnName}` : 'İlk Sıra Belirleniyor';
-                        if (turnText) turnText.textContent = 'Sıranız geldiğinde bir sonraki sorunuz otomatik olarak açılacaktır.';
+                        if (this.roomState && !this.roomState.questionsUnlocked) {
+                            const claimedCount = GROUPS_CONFIG.filter(g => this.roomState.groups?.[g.id]?.online || this.roomState.groups?.[g.id]?.claimedBy).length;
+                            if (turnTitle) turnTitle.textContent = `Diğer Grupların Konu Seçmesi Bekleniyor (${claimedCount} / ${GROUPS_CONFIG.length})`;
+                            if (turnText) turnText.textContent = 'Tüm gruplar konusunu seçip dolduğunda 1. soru otomatik olarak açılacaktır.';
+                        } else {
+                            const turnId = this.roomState ? this.roomState.currentTurnGroupId : null;
+                            const activeTurnName = turnId ? this.escapeHtml(this.getGroupDisplayName(turnId)) : 'diğer grup';
+                            if (turnTitle) turnTitle.textContent = turnId ? `Şu An Sıra: ${activeTurnName}` : 'İlk Sıra Belirleniyor';
+                            if (turnText) turnText.textContent = 'Sıranız geldiğinde bir sonraki sorunuz otomatik olarak açılacaktır.';
+                        }
                         turnBanner.classList.remove('hidden');
                     } else {
                         turnBanner.classList.add('hidden');
@@ -4975,6 +5120,76 @@
                 if (!turnWaitArea) return;
 
                 const rs = this.roomState || {};
+                const groupsMap = rs.groups || this.state.groups || {};
+                if (rs.started && !rs.questionsUnlocked) {
+                    const orderedGroups = this.getOrderedGroupsConfig();
+                    const claimedCount = orderedGroups.filter(g => groupsMap[g.id]?.online || groupsMap[g.id]?.claimedBy).length;
+                    const slotBadges = ['1. SOL', '2. ORTA', '3. SAĞ'];
+
+                    document.getElementById('quest-difficulty-badge').textContent = `Hazırlık • ${claimedCount}/${orderedGroups.length} Grup`;
+                    turnWaitArea.innerHTML = `
+                        <div class="w-20 h-20 rounded-full wax-seal flex items-center justify-center text-yellow-300 text-3xl mx-auto animate-float shadow-xl">
+                            <i class="fa-solid fa-users-between-lines"></i>
+                        </div>
+
+                        <div class="inline-flex items-center gap-2 font-title text-xs font-bold uppercase tracking-widest text-amber-950 bg-amber-500/25 border border-amber-700/40 px-4 py-1.5 rounded-full">
+                            <i class="fa-solid fa-hourglass-half text-amber-800"></i>
+                            <span>DİĞER GRUPLAR BEKLENİYOR • ${claimedCount} / ${orderedGroups.length} HAZIR</span>
+                        </div>
+
+                        <div>
+                            <h3 class="font-decorative text-2xl sm:text-3xl font-black text-red-950">
+                                ÜNİTENİZ ATANDI!
+                            </h3>
+                            <p class="text-stone-800 text-sm sm:text-base max-w-lg mx-auto mt-2 leading-relaxed">
+                                Ekibiniz <strong>${this.escapeHtml(topic.title)}</strong> ünitesine yerleşti. Tüm gruplar mührünü açıp dolduğunda yarışma aynı anda başlayacaktır.
+                            </p>
+                        </div>
+
+                        <div class="max-w-md mx-auto bg-stone-900/95 text-amber-100 border border-amber-600/60 rounded-2xl p-4 text-left space-y-2 shadow-lg">
+                            <div class="font-title text-[11px] font-bold uppercase tracking-wider text-yellow-300 flex items-center justify-between">
+                                <span><i class="fa-solid fa-shield-halved mr-1"></i> Grup Hazırlık Durumu</span>
+                                <span>${claimedCount} / ${orderedGroups.length} Dolu</span>
+                            </div>
+                            <div class="space-y-1.5">
+                                ${orderedGroups.map((g, idx) => {
+                                    const gd = groupsMap[g.id];
+                                    const isReady = Boolean(gd && (gd.online || gd.claimedBy));
+                                    const isSelf = this.state.activeGroupId === g.id;
+                                    const gName = isReady ? this.escapeHtml(this.getGroupDisplayName(g.id, groupsMap)) : 'Seçim Bekleniyor...';
+                                    return `
+                                        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs border ${
+                                            isSelf
+                                                ? 'bg-emerald-950/75 border-emerald-400/70 text-emerald-100 font-bold'
+                                                : isReady
+                                                ? 'bg-amber-500/15 border-amber-400/50 text-amber-100'
+                                                : 'bg-black/35 border-stone-700 text-stone-400'
+                                        }">
+                                            <div class="flex items-center gap-2 min-w-0">
+                                                <span class="text-[10px] font-title font-bold px-1.5 py-0.5 rounded bg-black/50 text-amber-300 shrink-0">${slotBadges[idx]}</span>
+                                                <span class="truncate">${gName}${isSelf ? ' (Siz)' : ''}</span>
+                                            </div>
+                                            <span class="font-title text-[11px] font-bold shrink-0 ${isReady ? 'text-emerald-300' : 'text-amber-300/70'}">
+                                                <i class="fa-solid ${isReady ? 'fa-circle-check' : 'fa-spinner fa-spin'} mr-1"></i>
+                                                ${isReady ? 'Hazır' : 'Bekleniyor'}
+                                            </span>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+
+                        <div class="bg-stone-900/90 text-amber-200 border border-amber-600/50 rounded-xl p-4 max-w-md mx-auto text-xs">
+                            <div class="flex items-center justify-center gap-2 font-title font-bold text-yellow-400 mb-1">
+                                <i class="fa-solid fa-spinner fa-spin"></i>
+                                <span>Oyun Tüm Gruplar Dolunca Açılacak</span>
+                            </div>
+                            <p class="text-amber-100/75">Son grup da seçimini tamamladığı anda sorular otomatik açılacaktır.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
                 const turnId = rs.currentTurnGroupId || null;
                 const turnNum = rs.turnNumber || 1;
                 const turnConf = GROUPS_CONFIG.find(g => g.id === turnId);
