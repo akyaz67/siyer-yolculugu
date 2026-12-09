@@ -1633,6 +1633,7 @@
             clientId: null,
             clientName: null,
             editingClientName: false,
+            selectingGroupPending: false,
             roomState: null,
             currentScreenId: 'screen-home',
             state: {
@@ -1838,6 +1839,7 @@
                     };
 
                     ws.onclose = () => {
+                        this.selectingGroupPending = false;
                         if (this.singleDeviceMode || this.roomRejected) return;
                         this.wsFailCount += 1;
 
@@ -2065,6 +2067,66 @@
                 }
             },
 
+            isPeerGroupClaimedByOther(groupId, clientId = null) {
+                if (!this.peerRoom) return false;
+                const gData = this.peerRoom.groups[groupId];
+                if (!gData) return false;
+                if (gData.claimedBy && gData.claimedBy !== clientId) return true;
+                for (const meta of this.peerConns.values()) {
+                    if (meta.groupId === groupId && meta.clientId !== clientId) {
+                        return true;
+                    }
+                }
+                return false;
+            },
+
+            assignPeerGroupToClient(clientMeta, requestedGroupId, teamName = null) {
+                if (!this.peerRoom) return { assignedGroupId: null, autoReassigned: false };
+                const sanitizeName = (n) => typeof n === 'string'
+                    ? n.replace(/[\u0000-\u001F\u007F<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 28)
+                    : '';
+                const safeName = sanitizeName(teamName);
+                if (safeName) clientMeta.teamName = safeName;
+
+                if (clientMeta.groupId && GROUPS_CONFIG.some(g => g.id === clientMeta.groupId)) {
+                    const existingGroup = this.peerRoom.groups[clientMeta.groupId];
+                    if (existingGroup && (!existingGroup.claimedBy || existingGroup.claimedBy === clientMeta.clientId)) {
+                        existingGroup.claimedBy = clientMeta.clientId;
+                        if (clientMeta.teamName) existingGroup.customName = clientMeta.teamName;
+                        return {
+                            assignedGroupId: clientMeta.groupId,
+                            autoReassigned: clientMeta.groupId !== requestedGroupId
+                        };
+                    }
+                }
+
+                let assignedGroupId = null;
+                let autoReassigned = false;
+                const validReq = GROUPS_CONFIG.some(g => g.id === requestedGroupId) ? requestedGroupId : null;
+                if (validReq && !this.isPeerGroupClaimedByOther(validReq, clientMeta.clientId)) {
+                    assignedGroupId = validReq;
+                } else {
+                    const searchOrder = this.getOrderedGroupIds(this.peerRoom);
+                    for (const candidateId of searchOrder) {
+                        if (!this.isPeerGroupClaimedByOther(candidateId, clientMeta.clientId)) {
+                            assignedGroupId = candidateId;
+                            autoReassigned = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!assignedGroupId) {
+                    return { assignedGroupId: null, autoReassigned: false };
+                }
+
+                clientMeta.groupId = assignedGroupId;
+                const targetGroup = this.peerRoom.groups[assignedGroupId];
+                targetGroup.claimedBy = clientMeta.clientId;
+                if (clientMeta.teamName) targetGroup.customName = clientMeta.teamName;
+                return { assignedGroupId, autoReassigned };
+            },
+
             syncPeerClientOrder() {
                 if (!this.peerRoom) return [];
                 const activeIds = [];
@@ -2283,6 +2345,16 @@
                         this.peerRoom.groups[targetGroupId].online = false;
                         kickedAny = true;
                     }
+                    if (targetClientId) {
+                        for (const gConf of GROUPS_CONFIG) {
+                            if (this.peerRoom.groups[gConf.id]?.claimedBy === targetClientId) {
+                                this.peerRoom.groups[gConf.id].claimedBy = null;
+                                this.peerRoom.groups[gConf.id].customName = null;
+                                this.peerRoom.groups[gConf.id].online = false;
+                                kickedAny = true;
+                            }
+                        }
+                    }
 
                     if (kickedAny) {
                         this.refreshPeerGroupOnlineStatuses();
@@ -2359,9 +2431,12 @@
                     : '';
 
                 if (type === 'client:join') {
-                    const validGroup = GROUPS_CONFIG.some(g => g.id === data.groupId) ? data.groupId : null;
+                    const requestedGroup = GROUPS_CONFIG.some(g => g.id === data.groupId) ? data.groupId : null;
                     const safeName = sanitizeName(data.teamName) || null;
                     const safeClientId = typeof data.clientId === 'string' && data.clientId ? data.clientId : ('c-' + Math.random().toString(36).slice(2, 10));
+                    const validGroup = requestedGroup && !this.isPeerGroupClaimedByOther(requestedGroup, safeClientId)
+                        ? requestedGroup
+                        : null;
 
                     for (const [existingConn, existingMeta] of this.peerConns.entries()) {
                         if (existingConn !== conn && existingMeta.clientId === safeClientId) {
@@ -2439,17 +2514,19 @@
                 }
 
                 if (type === 'client:select_group') {
-                    const gData = this.peerRoom.groups[data.groupId];
-                    if (!gData) return;
-                    if (gData.online && gData.claimedBy && gData.claimedBy !== clientMeta.clientId) {
-                        try { conn.send({ type: 'error', message: 'Bu mühür başka bir aktif ekip tarafından seçildi.' }); } catch (e) {}
+                    if (!GROUPS_CONFIG.some(g => g.id === data.groupId)) return;
+                    const { assignedGroupId, autoReassigned } = this.assignPeerGroupToClient(clientMeta, data.groupId, data.teamName);
+                    if (!assignedGroupId) {
+                        try {
+                            conn.send({
+                                type: 'error',
+                                code: 'ALL_GROUPS_CLAIMED',
+                                message: 'Tüm konular (3/3) diğer ekipler tarafından seçilmiştir.'
+                            });
+                        } catch (e) {}
                         return;
                     }
-                    const safeName = sanitizeName(data.teamName);
-                    clientMeta.groupId = data.groupId;
-                    if (safeName) clientMeta.teamName = safeName;
-                    gData.claimedBy = clientMeta.clientId;
-                    if (clientMeta.teamName) gData.customName = clientMeta.teamName;
+
                     this.refreshPeerGroupOnlineStatuses();
                     this.syncPeerGroupOrderFromClientOrder();
                     if (this.peerRoom.started) {
@@ -2460,6 +2537,15 @@
                     }
                     const state = this.buildPeerRoomState();
                     this.applyRoomState(state);
+                    try {
+                        conn.send({
+                            type: 'group:assigned',
+                            groupId: assignedGroupId,
+                            requestedGroupId: data.groupId,
+                            autoReassigned,
+                            state
+                        });
+                    } catch (e) {}
                     this.broadcastPeerMessage({ type: 'room:state', state });
                     return;
                 }
@@ -2689,6 +2775,44 @@
                     return;
                 }
 
+                if (msg.type === 'group:assigned' && this.role === 'client' && !this.singleDeviceMode) {
+                    this.selectingGroupPending = false;
+                    const assignedId = msg.groupId;
+                    const gConf = GROUPS_CONFIG.find(g => g.id === assignedId);
+                    if (!gConf) return;
+                    const assignedTopic = GAME_TOPICS.find(t => t.id === gConf.topicId) || GAME_TOPICS[0];
+
+                    this.state.activeGroupId = assignedId;
+                    this.state.lockedGroupId = assignedId;
+                    this.state.revealedGroups[assignedId] = true;
+                    this.state.activeTopicId = gConf.topicId;
+
+                    if (msg.state) {
+                        this.applyRoomState(msg.state);
+                    }
+                    this.saveState();
+                    this.updateNavbar();
+
+                    this.playSound('unlock');
+                    if (msg.autoReassigned) {
+                        this.showToast(
+                            'Boştaki Konu Otomatik Atandı!',
+                            `Seçtiğiniz ünite az önce başka bir ekip tarafından alındığı için "${assignedTopic.title}" ünitesi ekibinize atandı.`,
+                            true
+                        );
+                    } else {
+                        this.showToast('Üniteniz Açıldı!', `${assignedTopic.title} ünitesi sizin ekibinize atandı.`, true);
+                    }
+
+                    const completed = this.getActiveGroup()?.progress?.[gConf.topicId]?.completedTasks || 0;
+                    if (completed >= 9) {
+                        this.showFinalScreen();
+                    } else {
+                        this.openQuestScreen(gConf.topicId);
+                    }
+                    return;
+                }
+
                 if (msg.type === 'answer:result') {
                     this.showingTurnFeedback = true;
                     if (msg.state) {
@@ -2911,7 +3035,11 @@
                         if (savedBox) savedBox.classList.add('hidden');
                         if (signalBox) signalBox.classList.add('hidden');
                     } else if (msg.message) {
+                        this.selectingGroupPending = false;
                         this.showToast('Bilgi', msg.message, false);
+                        if (this.currentScreenId === 'screen-groups') {
+                            this.renderGroupCards();
+                        }
                     }
                 }
             },
@@ -3048,6 +3176,28 @@
                         this.state.lockedGroupId = null;
                         this.state.activeTopicId = null;
                         this.state.revealedGroups = { group1: false, group2: false, group3: false };
+                    }
+
+                    // Server-authoritative check: sync to server-claimed group and prevent two clients sharing one topic
+                    const serverOwnedGroup = GROUPS_CONFIG.find(g => roomState.groups[g.id]?.claimedBy === this.clientId);
+                    if (serverOwnedGroup) {
+                        this.state.activeGroupId = serverOwnedGroup.id;
+                        this.state.lockedGroupId = serverOwnedGroup.id;
+                        this.state.revealedGroups[serverOwnedGroup.id] = true;
+                        this.state.activeTopicId = serverOwnedGroup.topicId;
+                    } else if (this.state.activeGroupId) {
+                        const localGroup = roomState.groups[this.state.activeGroupId];
+                        if (localGroup && localGroup.claimedBy && localGroup.claimedBy !== this.clientId) {
+                            this.clearClientSession();
+                            this.state.activeGroupId = null;
+                            this.state.lockedGroupId = null;
+                            this.state.activeTopicId = null;
+                            this.state.revealedGroups = { group1: false, group2: false, group3: false };
+                            this.showToast('Ünite Başka Ekipte', 'Seçili ünite başka bir ekip tarafından alındığı için lütfen boş bir mühür seçin.', false);
+                            if (roomState.started) {
+                                this.goToGroupSelect();
+                            }
+                        }
                     }
 
                     this.state.groups = JSON.parse(JSON.stringify(roomState.groups));
@@ -4492,7 +4642,11 @@
                     return false;
                 }
                 const liveGroup = this.roomState.groups[groupId];
-                return Boolean(liveGroup && liveGroup.online && liveGroup.claimedBy && liveGroup.claimedBy !== this.clientId);
+                if (liveGroup && liveGroup.claimedBy && liveGroup.claimedBy !== this.clientId) {
+                    return true;
+                }
+                const connectedClients = Array.isArray(this.roomState.connectedClients) ? this.roomState.connectedClients : [];
+                return connectedClients.some(c => c.groupId === groupId && c.clientId !== this.clientId);
             },
 
             revealGroupSeal(groupId) {
@@ -4644,43 +4798,28 @@
             },
 
             selectGroup(groupId) {
-                if (this.isGroupClaimedByOther(groupId)) {
-                    this.playSound('error');
-                    this.showToast("Ekip Dolu", "Bu ekip başka bir cihaz tarafından seçildi.", false);
-                    this.renderGroupCards();
-                    return;
-                }
-                this.playSound('unlock');
-                this.state.activeGroupId = groupId;
-                this.state.lockedGroupId = this.singleDeviceMode ? null : groupId;
-                this.state.revealedGroups[groupId] = true;
-                this.saveState();
-
-                const gConf = GROUPS_CONFIG.find(g => g.id === groupId);
-                const assignedTopic = gConf ? GAME_TOPICS.find(t => t.id === gConf.topicId) : null;
-
                 if (this.role === 'client' && !this.singleDeviceMode) {
-                    this.sendWs({
+                    if (this.selectingGroupPending) return;
+                    this.playSound('click');
+                    this.selectingGroupPending = true;
+                    const sent = this.sendWs({
                         type: 'client:select_group',
                         roomId: this.roomId,
                         groupId,
                         teamName: this.clientName
                     });
-                    if (gConf) {
-                        this.state.activeTopicId = gConf.topicId;
-                        if (assignedTopic) {
-                            this.showToast('Üniteniz Açıldı!', `${assignedTopic.title} ünitesi sizin ekibinize atandı.`, true);
-                        }
-                        const completed = this.getActiveGroup()?.progress?.[gConf.topicId]?.completedTasks || 0;
-                        if (completed >= 9) {
-                            this.showFinalScreen();
-                        } else {
-                            this.openQuestScreen(gConf.topicId);
-                        }
-                        return;
+                    if (!sent) {
+                        this.selectingGroupPending = false;
+                        this.showToast('Bağlantı Bekleniyor', 'Ana bilgisayara bağlanılıyor, lütfen tekrar deneyin.', false);
                     }
+                    return;
                 }
 
+                this.playSound('unlock');
+                this.state.activeGroupId = groupId;
+                this.state.lockedGroupId = null;
+                this.state.revealedGroups[groupId] = true;
+                this.saveState();
                 this.renderTopicsScreen();
                 this.showScreen('screen-topics');
             },

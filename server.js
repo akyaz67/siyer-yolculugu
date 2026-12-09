@@ -286,6 +286,70 @@ function refreshGroupOnlineStatuses(room) {
   }
 }
 
+function isGroupClaimedByOther(room, groupId, clientId = null) {
+  const gData = room.groups[groupId];
+  if (!gData) return false;
+  if (gData.claimedBy && gData.claimedBy !== clientId) {
+    return true;
+  }
+  for (const meta of room.clientSockets.values()) {
+    if (meta.groupId === groupId && meta.clientId !== clientId) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function assignGroupToClient(room, clientMeta, requestedGroupId, teamName = null) {
+  const safeTeamName = sanitizeTeamName(teamName);
+  if (safeTeamName) {
+    clientMeta.teamName = safeTeamName;
+  }
+
+  // If this client already owns a valid group, keep them locked to their single assigned topic
+  if (clientMeta.groupId && isValidGroupId(clientMeta.groupId)) {
+    const existingGroup = room.groups[clientMeta.groupId];
+    if (existingGroup && (!existingGroup.claimedBy || existingGroup.claimedBy === clientMeta.clientId)) {
+      existingGroup.claimedBy = clientMeta.clientId;
+      if (clientMeta.teamName) {
+        existingGroup.customName = clientMeta.teamName;
+      }
+      return {
+        assignedGroupId: clientMeta.groupId,
+        autoReassigned: clientMeta.groupId !== requestedGroupId
+      };
+    }
+  }
+
+  let assignedGroupId = null;
+  let autoReassigned = false;
+
+  if (isValidGroupId(requestedGroupId) && !isGroupClaimedByOther(room, requestedGroupId, clientMeta.clientId)) {
+    assignedGroupId = requestedGroupId;
+  } else {
+    const searchOrder = getRoomGroupOrder(room);
+    for (const candidateId of searchOrder) {
+      if (!isGroupClaimedByOther(room, candidateId, clientMeta.clientId)) {
+        assignedGroupId = candidateId;
+        autoReassigned = true;
+        break;
+      }
+    }
+  }
+
+  if (!assignedGroupId) {
+    return { assignedGroupId: null, autoReassigned: false };
+  }
+
+  clientMeta.groupId = assignedGroupId;
+  const targetGroup = room.groups[assignedGroupId];
+  targetGroup.claimedBy = clientMeta.clientId;
+  if (clientMeta.teamName) {
+    targetGroup.customName = clientMeta.teamName;
+  }
+  return { assignedGroupId, autoReassigned };
+}
+
 function removeSocketFromCurrentRoom(ws) {
   const meta = ws._meta;
   if (!meta || !meta.roomId) return;
@@ -422,8 +486,11 @@ wss.on('connection', (ws) => {
         return;
       }
 
-      const validGroup = isValidGroupId(groupId) ? groupId : null;
+      const requestedGroup = isValidGroupId(groupId) ? groupId : null;
       const safeTeamName = sanitizeTeamName(teamName) || null;
+      const validGroup = requestedGroup && !isGroupClaimedByOther(room, requestedGroup, safeClientId)
+        ? requestedGroup
+        : null;
 
       room.clientSockets.set(ws, {
         clientId: safeClientId,
@@ -630,6 +697,16 @@ wss.on('connection', (ws) => {
           room.groups[targetGroupId].online = false;
           kickedAny = true;
         }
+        if (targetClientId) {
+          for (const gId of GROUP_IDS) {
+            if (room.groups[gId]?.claimedBy === targetClientId) {
+              room.groups[gId].claimedBy = null;
+              room.groups[gId].customName = null;
+              room.groups[gId].online = false;
+              kickedAny = true;
+            }
+          }
+        }
 
         if (kickedAny) {
           refreshGroupOnlineStatuses(room);
@@ -748,24 +825,16 @@ wss.on('connection', (ws) => {
       const { groupId, teamName } = data;
       if (!isValidGroupId(groupId)) return;
 
-      const targetGroup = room.groups[groupId];
-      if (targetGroup.online && targetGroup.claimedBy && targetGroup.claimedBy !== clientMeta.clientId) {
+      const { assignedGroupId, autoReassigned } = assignGroupToClient(room, clientMeta, groupId, teamName);
+      if (!assignedGroupId) {
         sendJson(ws, {
           type: 'error',
-          message: 'Bu mühür başka bir aktif ekip tarafından seçildi.'
+          code: 'ALL_GROUPS_CLAIMED',
+          message: 'Tüm konular (3/3) diğer ekipler tarafından seçilmiştir.'
         });
         return;
       }
 
-      const safeTeamName = sanitizeTeamName(teamName);
-      clientMeta.groupId = groupId;
-      if (safeTeamName) {
-        clientMeta.teamName = safeTeamName;
-      }
-      targetGroup.claimedBy = clientMeta.clientId;
-      if (clientMeta.teamName) {
-        targetGroup.customName = clientMeta.teamName;
-      }
       refreshGroupOnlineStatuses(room);
       syncGroupOrderFromClientOrder(room);
       if (room.started) {
@@ -775,9 +844,17 @@ wss.on('connection', (ws) => {
         }
       }
 
+      const nextState = sanitizeRoomState(room);
+      sendJson(ws, {
+        type: 'group:assigned',
+        groupId: assignedGroupId,
+        requestedGroupId: groupId,
+        autoReassigned,
+        state: nextState
+      });
       broadcastToRoom(room, {
         type: 'room:state',
-        state: sanitizeRoomState(room)
+        state: nextState
       });
       return;
     }
